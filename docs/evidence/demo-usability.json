@@ -1,0 +1,29 @@
+{
+  "executedAt": "2026-11-27T18:39:12.616Z",
+  "results": [
+    {
+      "name": "Local user1 and admin aliases accept the requested password",
+      "passed": true
+    },
+    {
+      "name": "Public registration still rejects six-character passwords",
+      "passed": true
+    },
+    {
+      "name": "QR requires a password session; pending admin remains denied until OTP confirmation",
+      "passed": true
+    },
+    {
+      "name": "Three new single-episode movies are locked and playback is denied",
+      "passed": true
+    },
+    {
+      "name": "DRM proof runs no-key, wrong-key, correct-key checks without disclosing keys",
+      "passed": true
+    },
+    {
+      "name": "Wrong-film code does not consume a redemption; correct scope can redeem it",
+      "passed": true
+    }
+  ]
+}

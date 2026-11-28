@@ -1,0 +1,12 @@
+{
+  "executedAt": "2026-11-27T18:39:12.113Z",
+  "episodeId": "0e9475b3-0d35-493d-8007-177175b6ab93",
+  "movieTitle": "Chuyến tàu cuối",
+  "episodeTitle": "Bản demo — 12 giây",
+  "cipher": "AES-128 CENC",
+  "scope": "Một khung hình từ segment 480p đang lưu trên máy chủ",
+  "noKeyRejected": true,
+  "wrongKeyRejected": true,
+  "correctKeyDecoded": true,
+  "passed": true
+}

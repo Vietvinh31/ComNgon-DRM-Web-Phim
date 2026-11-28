@@ -1,0 +1,48 @@
+{
+  "fps": 24,
+  "ssim": 0.9717681477318597,
+  "frames": 288,
+  "psnrDb": 42.65949752388613,
+  "trials": [
+    {
+      "code": "42A648A0",
+      "valid": true,
+      "attack": "h264_crf20_480p",
+      "domain": "recipient",
+      "identified": true,
+      "meanMargin": 6.855252265930176,
+      "sampledFrames": 16
+    },
+    {
+      "code": null,
+      "valid": false,
+      "attack": "recompress_crf32",
+      "domain": null,
+      "identified": false,
+      "meanMargin": 0.4900248646736145,
+      "sampledFrames": 16
+    },
+    {
+      "code": null,
+      "valid": false,
+      "attack": "resize_360p",
+      "domain": null,
+      "identified": false,
+      "meanMargin": 0.2138096988201141,
+      "sampledFrames": 16
+    },
+    {
+      "code": null,
+      "valid": false,
+      "attack": "crop_10_percent",
+      "domain": null,
+      "identified": false,
+      "meanMargin": 0.2375466227531433,
+      "sampledFrames": 16
+    }
+  ],
+  "limitations": "Single short demo; no collusion, rotation, arbitrary cropping or adversarial removal guarantees.",
+  "noKeyRejected": true,
+  "correctKeyDecoded": true,
+  "extractionSuccessRate": 0.25
+}

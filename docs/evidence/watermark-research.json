@@ -1,0 +1,58 @@
+{
+  "domain": "owner",
+  "method": "DCT_PAIR_V1",
+  "trials": [
+    {
+      "code": "F4EC2036",
+      "ssim": 0.9463591117585173,
+      "valid": true,
+      "attack": "original",
+      "domain": "owner",
+      "psnrDb": 39.34971519046064,
+      "identified": true,
+      "meanMargin": 27.04375839233398,
+      "bitAccuracy": 1
+    },
+    {
+      "code": "F4EC2036",
+      "ssim": 0.7182166436549359,
+      "valid": true,
+      "attack": "jpeg_q50",
+      "domain": "owner",
+      "psnrDb": 28.29249592311008,
+      "identified": true,
+      "meanMargin": 26.00958251953125,
+      "bitAccuracy": 1
+    },
+    {
+      "code": "F4EC2036",
+      "ssim": 0.7516517567675076,
+      "valid": true,
+      "attack": "resize_50",
+      "domain": "owner",
+      "psnrDb": 29.06522417168098,
+      "identified": true,
+      "meanMargin": 11.76301097869873,
+      "bitAccuracy": 1
+    },
+    {
+      "code": null,
+      "ssim": 0.5400047630942065,
+      "valid": false,
+      "attack": "crop_10_percent",
+      "domain": null,
+      "psnrDb": 17.52388371032652,
+      "identified": false,
+      "meanMargin": 1.120677709579468,
+      "bitAccuracy": 0.578125
+    }
+  ],
+  "baseline": {
+    "ssim": 0.9463591117585173,
+    "psnrDb": 39.34971519046064
+  },
+  "strength": 32,
+  "limitations": "One synthetic image, public placement, not robust to arbitrary crop/rotation/collusion. CRC is error detection, not authentication.",
+  "sampleCount": 4,
+  "extractionSuccessRate": 0.75
+}
