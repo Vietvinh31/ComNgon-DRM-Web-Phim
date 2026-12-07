@@ -17,13 +17,20 @@ test('AES-GCM seals with unique nonce, round-trips and rejects modification', ()
 });
 test('media authorization binds signature, session and expiry', () => {
   const r = execute(
-    "const {signMedia,verifyMedia}=require('./packages/config/security.ts');const t=signMedia('a',Date.now()+10000);console.log(JSON.stringify([verifyMedia(t,'a'),verifyMedia(t,'b'),verifyMedia(t+'x','a'),verifyMedia(signMedia('a',Date.now()-1),'a')]));",
+    "const {signMedia,verifyMedia}=require('./packages/config/security.ts');const t=signMedia('a',Date.now()+10000);console.log(JSON.stringify([verifyMedia(t,'a'),verifyMedia(t,'b'),verifyMedia(t+'x','a'),verifyMedia(signMedia('a',Date.now()-1),'a'),verifyMedia(t+'.extra','a'),verifyMedia(t+'=','a')]));",
   );
-  expect(r).toEqual([true, false, false, false]);
+  expect(r).toEqual([true, false, false, false, false, false]);
 });
 test('entitlements use start/end/revocation; request does not grant access', () => {
   const r = execute(
     "const {entitlementActive,accessState}=require('./packages/config/security.ts');const e={startsAt:new Date(Date.now()-1000),expiresAt:new Date(Date.now()+1000),revokedAt:null};console.log(JSON.stringify([entitlementActive(e),entitlementActive({...e,revokedAt:new Date()}),entitlementActive({...e,expiresAt:new Date(Date.now()-1)}),entitlementActive({...e,startsAt:new Date(Date.now()+100)}),accessState(null,'APPROVED'),accessState(null,'PENDING')]));",
   );
   expect(r).toEqual([true, false, false, false, 'LOCKED', 'PENDING']);
+});
+
+test('rate limiting ignores forged forwarded IPs and groups IPv6 peers', () => {
+  const result = execute(
+    "const {socketRateLimitKey:key}=require('./apps/api/src/rate-limit.ts');const req=(ip,forwarded)=>({socket:{remoteAddress:ip},ip:forwarded,headers:{'x-forwarded-for':forwarded}});console.log(JSON.stringify({same:key(req('127.0.0.1','1.1.1.1'))===key(req('127.0.0.1','8.8.8.8')),ipv6:key(req('2001:db8:abcd:12::1',''))===key(req('2001:db8:abcd:12::2',''))}));",
+  );
+  expect(result).toEqual({ same: true, ipv6: true });
 });

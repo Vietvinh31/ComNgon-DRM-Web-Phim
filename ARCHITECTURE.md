@@ -110,6 +110,6 @@ Giao diện mặc định tiếng Việt, chuyển VI/EN cho User, Admin và xá
 - Prisma 6.19.3 được khóa để dùng API transaction ổn định; lockfile khóa toàn bộ dependency thực tế.
 - Không dùng Sites hosting vì kiến trúc được yêu cầu cần process FFmpeg/Packager, TCP PostgreSQL/Redis và private storage riêng. Bản này phục vụ local/Docker.
 - Không dùng tài khoản mặc định với mật khẩu cố định. Setup tạo secret ngẫu nhiên trong `.env` bị ignore.
-- Local PostgreSQL dùng junction ASCII để binary Windows làm việc với workspace có dấu; data ở `%LOCALAPPDATA%/ComNgon/data17`.
+- Local PostgreSQL lưu trong `.runtime/postgres`. Windows dùng SUBST alias trỏ vào chính workspace để binary nhận đường dẫn ASCII. Node local nằm tại `.tools/node`, thư mục tạm của launcher là `.runtime/tmp`; không còn tạo junction/data ở AppData.
 - UI thống kê từ database, bao gồm hoạt động kiểm thử thực tế; không tạo số liệu hàng nghìn người dùng giả.
 - Trình phát và quyền đã kiểm thử E2E trên Chromium; camera vật lý, Safari và Firefox chưa được xác minh.

@@ -69,6 +69,7 @@ model Movie {
   poster String
   backdrop String
   trailer String?
+  drmEnabled Boolean @default(true)
   featured Boolean @default(false)
   demo Boolean @default(false)
   published Boolean @default(false)
@@ -124,7 +125,13 @@ model VideoAsset {
   episodeId String @unique
   episode Episode @relation(fields:[episodeId],references:[id])
   sourcePath String
+  drmEnabled Boolean @default(true)
   mediaPrefix String?
+  previewPath String?
+  previewImagePath String?
+  posterPath String?
+  previewDuration Float?
+  previewCreatedAt DateTime?
   duration Float @default(0)
   bytes BigInt @default(0)
   status String @default("QUEUED")
@@ -179,7 +186,7 @@ model Entitlement {
   sourceId String?
   grantedAt DateTime @default(now())
   startsAt DateTime @default(now())
-  expiresAt DateTime
+  expiresAt DateTime?
   revokedAt DateTime?
   grantedBy String?
   createdAt DateTime @default(now())
@@ -195,8 +202,8 @@ model ActivationCode {
   movie Movie @relation(fields:[movieId],references:[id])
   maxUses Int @default(1)
   uses Int @default(0)
-  expiresAt DateTime
-  entitlementDays Int @default(7)
+  expiresAt DateTime?
+  entitlementDays Int? @default(7)
   targetUserId String?
   disabledAt DateTime?
   createdBy String

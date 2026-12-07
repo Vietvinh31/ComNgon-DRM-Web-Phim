@@ -1,8 +1,8 @@
 {
-  "executedAt": "2026-11-27T18:39:12.616Z",
+  "executedAt": "2026-12-07T06:04:39.506Z",
   "results": [
     {
-      "name": "Local user1 and admin aliases accept the requested password",
+      "name": "Isolated viewer can log in without depending on owner credentials or entitlements",
       "passed": true
     },
     {
@@ -10,7 +10,7 @@
       "passed": true
     },
     {
-      "name": "QR requires a password session; pending admin remains denied until OTP confirmation",
+      "name": "Admin with pending or enrolled Authenticator logs in without OTP",
       "passed": true
     },
     {

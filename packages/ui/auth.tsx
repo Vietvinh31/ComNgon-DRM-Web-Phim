@@ -1,5 +1,6 @@
 'use client';
 import { Localized, LanguageToggle } from './i18n';
+import { ThemeToggle } from './theme';
 import { useEffect, useState } from 'react';
 import { Eye, EyeOff, Mail, LockKeyhole, ShieldCheck, UserRound, LoaderCircle } from 'lucide-react';
 import { Logo } from './brand';
@@ -102,6 +103,7 @@ export function Auth({
             </nav>
             <div>
               <LanguageToggle />
+              <ThemeToggle />
               <a className="btn outline" href="/login">
                 Đăng nhập
               </a>

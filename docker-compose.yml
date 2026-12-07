@@ -58,7 +58,7 @@ services:
       [
         sh,
         -c,
-        'npx prisma migrate deploy --schema packages/database/schema.prisma && npx tsx scripts/db-constraints.ts && npx tsx scripts/seed.ts',
+        'npx prisma migrate deploy --schema packages/database/schema.prisma && npx tsx scripts/seed.ts',
       ]
   api:
     <<: *app

@@ -6,7 +6,7 @@ import { db } from '../../packages/database/client';
 import { seal } from '../../packages/config/security';
 import { adminClient, Client } from '../helpers';
 
-test('Admin QR enrollment, simple user login, isolated portal cookies and visible DRM proof', async ({
+test('Admin password login, isolated user login, separate portal cookies and visible DRM proof', async ({
   page,
   context,
 }) => {
@@ -27,22 +27,22 @@ test('Admin QR enrollment, simple user login, isolated portal cookies and visibl
     await page.getByLabel('Email', { exact: true }).fill(account.email);
     await page.getByLabel('Mật khẩu', { exact: true }).fill('Fixture-password-2026');
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-    await expect(page.getByAltText('QR thiết lập Google Authenticator')).toBeVisible();
-    await page.reload();
-    await expect(page.getByAltText('QR thiết lập Google Authenticator')).toBeVisible();
-    await page.setViewportSize({ width: 390, height: 844 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-      true,
-    );
-    await expect(page.getByAltText('QR thiết lập Google Authenticator')).toBeVisible();
-    await page.setViewportSize({ width: 1512, height: 982 });
-    await page.getByLabel('Mã xác thực TOTP').fill(authenticator.generate(secret));
-    await page.getByRole('button', { name: 'Xác thực', exact: true }).click();
     await expect(page.locator('.auth-card')).toHaveCount(0, { timeout: 20000 });
+    await expect(page.getByLabel('Mã xác thực TOTP')).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('.admin-shell')).toBeVisible();
+    await expect(page.getByLabel('Mã xác thực TOTP')).toHaveCount(0);
+    const viewerEmail = randomUUID() + '@example.test';
+    const viewerPassword = randomUUID();
+    await new Client().ok('/auth/register', {
+      email: viewerEmail,
+      password: viewerPassword,
+      name: 'Portal isolation fixture',
+    });
     const viewer = await context.newPage();
     await viewer.goto('http://localhost:3000/login');
-    await viewer.getByLabel('Email', { exact: true }).fill('user1');
-    await viewer.getByLabel('Mật khẩu', { exact: true }).fill('123456');
+    await viewer.getByLabel('Email', { exact: true }).fill(viewerEmail);
+    await viewer.getByLabel('Mật khẩu', { exact: true }).fill(viewerPassword);
     await viewer.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await expect(viewer.locator('.auth-card')).toHaveCount(0, { timeout: 20000 });
     await page.goto('http://localhost:3001/drm');

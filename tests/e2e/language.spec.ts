@@ -11,7 +11,7 @@ test('Vietnamese and English switch across authentication, user and admin interf
   await page.goto('/');
   await page.getByRole('button', { name: 'Switch to English' }).click();
   await expect(page.getByRole('heading', { name: 'Featured films', exact: true })).toBeVisible();
-  await page.locator('.sidebar').getByRole('link', { name: 'Explore', exact: true }).click();
+  await page.locator('.cinema-nav').getByRole('link', { name: 'Explore', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Explore the collection' })).toBeVisible();
   await page.getByRole('button', { name: 'Chuyển sang tiếng Việt' }).click();
   await expect(page.getByRole('heading', { name: 'Khám phá điện ảnh' })).toBeVisible();

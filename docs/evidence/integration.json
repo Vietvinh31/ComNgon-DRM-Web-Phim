@@ -1,9 +1,9 @@
 {
-  "executedAt": "2026-11-28T09:16:02.744Z",
+  "executedAt": "2026-12-07T06:36:15.892Z",
   "database": "PostgreSQL 17.7",
   "tests": [
     {
-      "name": "Admin password alone cannot bypass MFA",
+      "name": "Admin password login permits dashboard; blocked account is still denied",
       "passed": true
     },
     {

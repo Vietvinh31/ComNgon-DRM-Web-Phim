@@ -11,7 +11,7 @@
 Trong `D:\Đồ_Án_ANĐPT`:
 
 ```powershell
-node scripts/dev.mjs
+.\.tools\node\node.exe scripts/dev.mjs
 ```
 
 | Cổng    | Địa chỉ                        |
@@ -22,7 +22,7 @@ node scripts/dev.mjs
 
 Tài khoản trên máy được ghi trong **`.runtime/DEMO_ACCESS.md`** (không commit). Máy demo hiện tại dùng `user1 / 123456` và `admin / 123456` theo yêu cầu; cài mới vẫn sinh mật khẩu ngẫu nhiên. QR MFA Admin hiện ngay trên trang sau bước mật khẩu khi thiết lập lần đầu. Quét bằng Google/Microsoft Authenticator và nhập mã 6 số. Hai cổng có cookie riêng nên có thể mở cùng trình duyệt. Xem [START_HERE](START_HERE.md) và [demo DRM](docs/security/DRM_DEMO.md).
 
-Video hiện tại là **clip tự tạo 12 giây**, 480p/720p, CENC từ giây đầu (`clear_lead=0`). Sáu tên phim/hình ảnh chỉ là bộ sưu tập minh họa gắn nhãn DEMO; hai series có hai tập. Tài khoản mới mặc định không có quyền xem.
+Video hiện tại là **clip tự tạo 12 giây**, 480p/720p, CENC từ giây đầu (`clear_lead=0`). Chín tên phim/hình ảnh chỉ là bộ sưu tập minh họa gắn nhãn DEMO; hai series có hai tập. Tài khoản mới mặc định không có quyền xem.
 
 ## Cài mới trên Windows
 
@@ -51,11 +51,11 @@ npm run demo:prepare
 npm run demo:access
 ```
 
-Launcher áp dụng migration trước khi mở API/worker. Chờ terminal 1 báo các service đã sẵn sàng rồi chạy terminal 2. Catalog có dữ liệu sau seed; tải lại trình duyệt sau `demo:prepare`. Helper demo preview/license sử dụng credential admin local trong `.env`; không sử dụng cho dữ liệu production. Với database cũ tạo bằng `db push`, phải baseline migration ban đầu; máy hiện tại đã hoàn tất bước này.
+Launcher áp dụng migration trước khi mở API/worker. Chờ terminal 1 báo các service đã sẵn sàng rồi chạy terminal 2. Catalog có dữ liệu sau seed; tải lại trình duyệt sau `demo:prepare`. Helper demo preview/license sử dụng tài khoản kiểm thử Admin riêng, không đặt lại MFA tài khoản chủ máy; chỉ dùng trên database đồ án. Với database cũ tạo bằng `db push`, phải baseline migration ban đầu; máy hiện tại đã hoàn tất bước này.
 
 **Máy hiện tại không có lệnh npm trong PATH:** npm đã được tải vào `.tools/npm/package`. Thay `npm …` bằng `node .tools/npm/package/bin/npm-cli.js …`; thay `npx tsx …` bằng `node node_modules/tsx/dist/cli.mjs …`. `node scripts/checks.mjs --build` và `node scripts/dev.mjs` không cần npm trong PATH.
 
-**Đường dẫn có dấu trên Windows:** `scripts/dev.mjs` tạo junction `%LOCALAPPDATA%/ComNgon/workspace` trỏ về project, chỉ phục vụ binary PostgreSQL. Database nằm ở `%LOCALAPPDATA%/ComNgon/data17`; không nằm trong Git. Không đổi tên thư mục đồ án. Khi đã có database listener, dev script tái sử dụng; không tự xóa database.
+**Chạy gọn trong thư mục dự án:** `START_COMNGON.cmd` dùng Node tại `.tools/node/node.exe` (lần đầu sao chép từ Node đã có trên máy). PostgreSQL lưu tại `.runtime/postgres`, video tại `.runtime/storage`, file tạm tại `.runtime/tmp`. Với đường dẫn có dấu, script tạo ổ đĩa ảo bằng SUBST trỏ vào chính thư mục này để PostgreSQL nhận đường dẫn ASCII; không tạo bản sao bên ngoài. Giữ nguyên `.env` và `.runtime` khi cập nhật mã nguồn.
 
 ## Chức năng đã có
 
@@ -126,10 +126,13 @@ Trên hostname thật: cấu hình TLS reverse proxy, `COOKIE_SECURE=true`, `DEP
 node scripts/checks.mjs --build
 npm run test:integration
 npm run test:e2e
+npm run test:all
 npm run drm:proof
 ```
 
 Integration/E2E cần database, API, hai web, worker và demo catalog đang chạy. Lần đầu cài Chromium: `npx playwright install chromium`.
+
+`test:all` chạy tuần tự toàn bộ suite local, migration database tạm, kiểm chứng DRM và xuất `docs/evidence/full-suite.json`. Chạy build khi launcher đã dừng để tránh Next dev và build cùng ghi `.next`. Script `scripts/clean-local.ps1` xem trước cache/file cũ được dọn; thêm `-Apply` sau khi dừng dịch vụ để thực hiện. Chi tiết tại [START_HERE](START_HERE.md).
 
 Kết quả và giới hạn kiểm chứng: **[docs/VERIFICATION.md](docs/VERIFICATION.md)**. Các test tạo tài khoản thử `@example.test`, ghi hoạt động thật vào database; dashboard phản ánh các bản ghi này. Test upload xóa mềm phim thử sau khi thành công.
 

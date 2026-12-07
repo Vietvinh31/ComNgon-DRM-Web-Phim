@@ -133,6 +133,36 @@ test('Camera permission failure is actionable and image scanning remains availab
   await expect(page.getByRole('dialog').getByRole('alert')).toHaveCount(0);
 });
 
+test('QR images decode across all eight mask patterns without activating a code', async ({
+  page,
+}) => {
+  await viewer(page);
+  await page.goto('/activate');
+  const value = 'http://localhost:3000/activate#code=COMNGON-qr-mask-regression-2026';
+  await page.getByRole('button', { name: 'Đọc QR mở khóa phim', exact: true }).click();
+  await page.getByLabel('Ảnh QR kích hoạt').setInputFiles({
+    name: 'broken.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('not an image'),
+  });
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Không tìm thấy QR');
+  await page.getByRole('dialog').getByRole('button', { name: 'Đóng', exact: true }).click();
+  for (const maskPattern of [0, 1, 2, 3, 4, 5, 6, 7] as const) {
+    await test.step(`QR mask ${maskPattern}`, async () => {
+      await page.getByRole('button', { name: 'Đọc QR mở khóa phim', exact: true }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Ảnh QR kích hoạt').setInputFiles({
+        name: `mask-${maskPattern}.png`,
+        mimeType: 'image/png',
+        buffer: await QRCode.toBuffer(value, { width: 400, margin: 4, maskPattern }),
+      });
+      await expect(dialog.getByRole('button', { name: 'Điền mã vào biểu mẫu' })).toBeVisible();
+      await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
+      await expect(page.getByLabel('Mã kích hoạt', { exact: true })).toHaveValue('');
+    });
+  }
+});
+
 test('Fake camera starts once, survives rerenders and stops on close including delayed permission', async () => {
   const browser = await chromium.launch({
     args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
@@ -142,6 +172,8 @@ test('Fake camera starts once, survives rerenders and stops on close including d
     baseURL: 'http://localhost:3000',
   });
   const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   try {
     await viewer(page);
     await page.addInitScript(() => {
@@ -195,4 +227,5 @@ test('Fake camera starts once, survives rerenders and stops on close including d
     await context.close();
     await browser.close();
   }
+  expect(errors).toEqual([]);
 });

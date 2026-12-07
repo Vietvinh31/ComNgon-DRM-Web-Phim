@@ -1,7 +1,10 @@
 import 'dotenv/config';
 import EmbeddedPostgres from 'embedded-postgres';
 import { existsSync } from 'node:fs';
-const databaseDir = process.env.LOCALAPPDATA + '/ComNgon/data17';
+import { resolve } from 'node:path';
+import { runThroughLocalAlias } from './postgres-path.mjs';
+if (await runThroughLocalAlias()) process.exit(process.exitCode || 0);
+const databaseDir = resolve('.runtime/postgres');
 const pg = new EmbeddedPostgres({
   databaseDir,
   user: 'comngon',

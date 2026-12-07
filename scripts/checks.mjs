@@ -1,7 +1,17 @@
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { mkdirSync } from 'node:fs';
+const temp = resolve('.runtime/tmp');
+mkdirSync(temp, { recursive: true });
+for (const name of ['TEMP', 'TMP', 'TMPDIR']) process.env[name] = temp;
+process.env.npm_config_cache = resolve('.runtime/npm-cache');
 const checks = [
+  ['Dependency consistency', ['scripts/check-dependencies.mjs']],
   ['TypeScript backend', ['node_modules/typescript/bin/tsc', '--noEmit']],
+  [
+    'TypeScript tests',
+    ['node_modules/typescript/bin/tsc', '--noEmit', '-p', 'tsconfig.tests.json'],
+  ],
   [
     'TypeScript User',
     ['node_modules/typescript/bin/tsc', '--noEmit', '-p', 'apps/user-web/tsconfig.json'],

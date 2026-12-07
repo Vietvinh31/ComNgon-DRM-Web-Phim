@@ -335,7 +335,7 @@ export function SecurityCenter({
                       <b>USER</b> — gửi yêu cầu, kích hoạt mã và phát nội dung có quyền.
                     </p>
                     <p>
-                      <b>ADMIN + MFA</b> — quản trị, phê duyệt, điều tra và xem báo cáo.
+                      <b>ADMIN</b> — quản trị, phê duyệt, điều tra và xem báo cáo.
                     </p>
                     <p className="muted">
                       MFA phải được người dùng tự đăng ký trước khi nâng vai trò. Mọi thay đổi vai
@@ -376,7 +376,11 @@ export function SecurityCenter({
                         {s.device?.label || 'Phiên trước nâng cấp'}
                       </span>,
                       date(s.expiresAt),
-                      s.mfaVerified ? 'Đã xác thực' : 'Chờ MFA',
+                      s.user.roleName === 'ADMIN'
+                        ? 'Không yêu cầu'
+                        : s.mfaVerified
+                          ? 'Đã xác thực'
+                          : 'Chờ MFA',
                       <Button
                         key={s.id}
                         size="sm"

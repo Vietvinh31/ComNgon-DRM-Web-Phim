@@ -45,7 +45,7 @@ async function main() {
   });
   const kid = Buffer.from(key.kid, 'hex').toString('base64url');
   let session: any;
-  await test('Admin password alone cannot bypass MFA', async () => {
+  await test('Admin password login permits dashboard; blocked account is still denied', async () => {
     const pending = new Client('http://localhost:3001');
     const fixture = await db.user.create({
       data: {
@@ -60,11 +60,14 @@ async function main() {
       email: fixture.email,
       password,
     });
-    assert.equal((await pending.request('/admin/dashboard')).status, 403);
+    assert.equal((await pending.request('/admin/dashboard')).status, 200);
+    await db.user.update({ where: { id: fixture.id }, data: { blocked: true } });
+    assert.equal((await pending.request('/admin/dashboard')).status, 401);
     assert.equal(
       (await pending.request('/playback', { episodeId: episode.id, preview: true })).status,
-      403,
+      401,
     );
+    await db.user.update({ where: { id: fixture.id }, data: { blocked: false } });
     await pending.ok('/auth/logout', {});
   });
   await test('Popular catalog paginates actual playback counts', async () => {
@@ -137,6 +140,7 @@ async function main() {
     session = await a.ok('/playback', { episodeId: episode.id });
     assert.match(session.watermark, /^CN-/);
     assert.equal(session.userId, userA.id);
+    assert.equal(session.demo, movie.demo);
   });
   await test('Whole-series entitlement covers a second episode with its own KID', async () => {
     const second = movie.episodes.find((e: any) => e.id !== episode.id);
@@ -366,6 +370,7 @@ async function main() {
     });
     assert.equal((await a.request('/activation-codes/redeem', { code: code.code })).status, 400);
     const after = await db.entitlement.findUniqueOrThrow({ where: { id: before.id } });
+    assert.ok(before.expiresAt && after.expiresAt);
     assert.equal(before.expiresAt.getTime(), after.expiresAt.getTime());
   });
   await test('Expired activation code denied', async () => {

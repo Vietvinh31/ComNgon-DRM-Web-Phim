@@ -1,10 +1,14 @@
 import 'dotenv/config';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync, statSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import net from 'node:net';
 const children = [];
+let ownsDatabase = false;
 const root = process.cwd();
+mkdirSync(resolve('.runtime/tmp'), { recursive: true });
+for (const key of ['TEMP', 'TMP', 'TMPDIR']) process.env[key] = resolve('.runtime/tmp');
+process.env.npm_config_cache = resolve('.runtime/npm-cache');
 const available = (port) =>
   new Promise((r) => {
     const socket = net.connect(port, '127.0.0.1');
@@ -15,7 +19,15 @@ const available = (port) =>
     socket.on('error', () => r(false));
   });
 function launch(args, cwd = root) {
-  const child = spawn(process.execPath, args, { cwd, stdio: 'inherit', windowsHide: true });
+  // Own a separate process group on Windows: Ctrl+C reaches this launcher only,
+  // so PostgreSQL can finish its checkpoint before the children are terminated.
+  const child = spawn(process.execPath, args, {
+    cwd,
+    stdio: 'inherit',
+    windowsHide: true,
+    detached: process.platform === 'win32',
+    shell: false,
+  });
   children.push(child);
   child.on('exit', (code) => {
     if (code) console.error('A service exited with code ' + code);
@@ -31,17 +43,8 @@ async function wait(port) {
 }
 if (!existsSync('.env')) throw new Error('Run node scripts/setup.mjs first.');
 if (!(await available(54329)) && process.env.DATABASE_URL?.includes(':54329')) {
-  if (process.platform === 'win32' && /[^\x00-\x7F]/.test(root)) {
-    const { symlinkSync } = await import('node:fs');
-    const base = join(process.env.LOCALAPPDATA, 'ComNgon');
-    mkdirSync(base, { recursive: true });
-    const link = join(base, 'workspace');
-    if (!existsSync(link)) symlinkSync(root, link, 'junction');
-    launch(
-      ['--preserve-symlinks', '--preserve-symlinks-main', join(link, 'scripts/postgres.mjs')],
-      link,
-    );
-  } else launch(['scripts/postgres.mjs']);
+  launch(['scripts/postgres.mjs']);
+  ownsDatabase = true;
   await wait(54329);
 }
 const migration = spawnSync(
@@ -79,6 +82,32 @@ console.log(
 );
 writeFileSync('.runtime/dev-pids.json', JSON.stringify(children.map((c) => c.pid)));
 function stop() {
+  let pgAlias;
+  const pidFile = resolve('.runtime/postgres/postmaster.pid');
+  if (ownsDatabase && existsSync(pidFile)) {
+    const dataPath = readFileSync(pidFile, 'utf8').split(/\r?\n/)[1];
+    const actual = statSync(dataPath, { bigint: true });
+    const expected = statSync(resolve('.runtime/postgres'), { bigint: true });
+    if (actual.dev !== expected.dev || actual.ino !== expected.ino)
+      throw new Error('Refusing to stop a database outside this project.');
+    const pgRoot = resolve(dataPath, '../..');
+    const control =
+      process.platform === 'win32'
+        ? join(pgRoot, 'node_modules/@embedded-postgres/windows-x64/native/bin/pg_ctl.exe')
+        : '';
+    if (process.platform === 'win32') {
+      const stopped = spawnSync(control, ['stop', '-D', dataPath, '-m', 'fast', '-w'], {
+        windowsHide: true,
+        shell: false,
+        stdio: 'inherit',
+      });
+      if (stopped.status !== 0) {
+        console.error('Database shutdown failed; keeping processes alive to avoid an unsafe stop.');
+        return;
+      }
+      if (pgRoot.toLowerCase() !== root.toLowerCase()) pgAlias = pgRoot.slice(0, 2);
+    }
+  }
   for (const child of children) {
     if (child.exitCode !== null) continue;
     if (process.platform === 'win32')
@@ -88,6 +117,7 @@ function stop() {
       });
     else child.kill('SIGTERM');
   }
+  if (pgAlias) spawnSync('subst.exe', [pgAlias, '/D'], { windowsHide: true, shell: false });
   process.exit(0);
 }
 process.on('SIGINT', stop);

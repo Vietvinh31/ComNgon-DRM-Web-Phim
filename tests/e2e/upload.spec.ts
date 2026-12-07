@@ -45,6 +45,7 @@ test('Admin creates a movie, uploads video, worker encrypts, previews and publis
     .poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState), { timeout: 30000 })
     .toBeGreaterThanOrEqual(2);
   await video.evaluate((v: HTMLVideoElement) => v.play());
+  await expect(page.locator('.player-caption')).not.toContainText('demo');
   await expect
     .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
     .toBeGreaterThan(1);

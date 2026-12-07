@@ -23,7 +23,14 @@ export function Player({
   const [position, setPosition] = useState(0);
   const [opacity, setOpacity] = useState(0.5);
   const [loading, setLoading] = useState(true);
+  const [demo, setDemo] = useState(false);
+  const [drmEnabled, setDrmEnabled] = useState(true);
   useEffect(() => {
+    setError('');
+    setLoading(true);
+    setWatermark('');
+    setPosition(0);
+    setDemo(false);
     let player: any;
     let session: any;
     let timer: ReturnType<typeof setInterval>;
@@ -45,11 +52,15 @@ export function Player({
           return;
         }
         setWatermark(session.watermark);
+        setDemo(session.demo === true);
+        setDrmEnabled(session.drmEnabled !== false);
         setOpacity(session.watermarkOpacity || 0.5);
         player = new shaka.Player();
         await player.attach(ref.current);
         player.configure({
-          drm: { servers: { 'org.w3.clearkey': location.origin + session.license } },
+          ...(session.drmEnabled !== false
+            ? { drm: { servers: { 'org.w3.clearkey': location.origin + session.license } } }
+            : {}),
           streaming: { bufferingGoal: 15, rebufferingGoal: 2 },
         });
         player.getNetworkingEngine().registerRequestFilter((type: number, request: any) => {
@@ -69,6 +80,11 @@ export function Player({
         );
         await player.load(location.origin + session.manifest);
         if (cancelled) return;
+        const ready = await api(`/playback/${session.id}/heartbeat`, {
+          position: ref.current?.currentTime || 0,
+          duration: Number.isFinite(ref.current?.duration) ? ref.current!.duration : 0,
+        });
+        session.mediaToken = ready.mediaToken;
         setLoading(false);
         onReady?.();
         timer = setInterval(async () => {
@@ -80,10 +96,11 @@ export function Player({
             });
             session.mediaToken = fresh.mediaToken;
           } catch (e: any) {
+            if (cancelled) return;
             setError(e.message);
             ref.current?.pause();
-            await player.unload();
             clearInterval(timer);
+            await player.unload().catch(() => {});
           }
         }, 15000);
       } catch (e: any) {
@@ -97,7 +114,7 @@ export function Player({
     return () => {
       cancelled = true;
       clearInterval(timer);
-      void player?.destroy();
+      void player?.destroy().catch(() => {});
       if (created) void api(`/playback/${created}/close`, {}).catch(() => {});
     };
     // Session lifecycle follows episode changes only.
@@ -134,8 +151,11 @@ export function Player({
             </p>
           )}
           <p className="player-caption">
-            <ShieldCheck size={16} /> MPEG-DASH · ClearKey · Nội dung mã hóa{' '}
-            <span>Clip demo tự tạo · 12 giây</span>
+            <ShieldCheck size={16} />{' '}
+            {drmEnabled
+              ? 'MPEG-DASH · ClearKey · Nội dung mã hóa'
+              : 'MPEG-DASH · Không DRM · Video không mã hóa'}{' '}
+            {demo && <span>Video demo minh họa</span>}
           </p>
         </div>
       }

@@ -30,9 +30,10 @@ export async function authenticate(req: AuthRequest, admin = false) {
     session.device?.revokedAt
   )
     throw new UnauthorizedException('Phiên đăng nhập không còn hiệu lực.');
-  if (admin && (session.user.roleName !== 'ADMIN' || !session.mfaVerified))
-    throw new ForbiddenException('Cần tài khoản quản trị đã xác thực MFA.');
+  if (admin && session.user.roleName !== 'ADMIN')
+    throw new ForbiddenException('Cần tài khoản quản trị.');
   if (
+    session.user.roleName !== 'ADMIN' &&
     !session.mfaVerified &&
     ![
       '/api/v1/auth/mfa',

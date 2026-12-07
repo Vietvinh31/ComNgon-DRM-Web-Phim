@@ -25,6 +25,7 @@
     "test:assessment": "tsx tests/assessment-security.ts",
     "test:demo": "tsx tests/demo-usability.ts",
     "test:upload": "tsx tests/upload-streaming.ts",
+    "test:all": "node scripts/test-local.mjs",
     "db:migrate": "prisma migrate deploy --schema packages/database/schema.prisma",
     "research:export": "tsx scripts/export-research.ts",
     "test:e2e": "playwright test",
@@ -53,6 +54,7 @@
     "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "sharp": "0.35.5",
     "zod": "^4.1.12"
   },
   "devDependencies": {
@@ -74,6 +76,10 @@
     "typescript-eslint": "^8.46.0"
   },
   "overrides": {
+    "glob": "14.0.6",
+    "test-exclude": {
+      "minimatch": "11.0.10"
+    },
     "@prisma/config": {
       "effect": "3.22.5",
       "deepmerge-ts": "8.0.2"

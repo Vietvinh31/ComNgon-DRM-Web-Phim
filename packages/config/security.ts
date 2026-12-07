@@ -43,6 +43,7 @@ export function signMedia(session: string, expiry: number) {
 }
 export function verifyMedia(token: string, session: string) {
   try {
+    if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(token)) return false;
     const [payload, sig] = token.split('.');
     const expected = createHmac('sha256', signingKey()).update(payload).digest();
     const provided = Buffer.from(sig, 'base64url');
@@ -54,16 +55,16 @@ export function verifyMedia(token: string, session: string) {
   }
 }
 export function entitlementActive(
-  e: { startsAt: Date; expiresAt: Date; revokedAt: Date | null } | null,
+  e: { startsAt: Date; expiresAt: Date | null; revokedAt: Date | null } | null,
   now = new Date(),
 ) {
-  return !!e && !e.revokedAt && e.startsAt <= now && e.expiresAt > now;
+  return !!e && !e.revokedAt && e.startsAt <= now && (e.expiresAt === null || e.expiresAt > now);
 }
 export function accessState(e: Parameters<typeof entitlementActive>[0], request?: string) {
   if (entitlementActive(e)) return 'ACTIVE';
   if (request === 'PENDING') return 'PENDING';
   if (e?.revokedAt) return 'REVOKED';
-  if (e && e.expiresAt <= new Date()) return 'EXPIRED';
+  if (e?.expiresAt && e.expiresAt <= new Date()) return 'EXPIRED';
   if (request === 'REJECTED') return 'REJECTED';
   return 'LOCKED';
 }

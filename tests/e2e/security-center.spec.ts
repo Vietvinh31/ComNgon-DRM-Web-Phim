@@ -52,9 +52,17 @@ test('Security Center navigates five modules, imports real evidence and runs wat
   ]);
   await page.goto('http://localhost:3001/security/identity');
   await expect(page.getByRole('heading', { name: 'Chính sách phiên và watermark' })).toBeVisible();
-  await page.getByLabel('Số phiên xem đồng thời (1–5)').fill('2');
-  await page.getByRole('button', { name: 'Lưu chính sách' }).click();
-  await expect(page.getByRole('status')).toContainText('Đã lưu thay đổi');
+  const previousPolicy = (await admin.ok('/admin/security/identity')).policy;
+  try {
+    await page.getByLabel('Số phiên xem đồng thời (1–5)').fill('2');
+    await page.getByRole('button', { name: 'Lưu chính sách' }).click();
+    await expect(page.getByRole('status')).toContainText('Đã lưu thay đổi');
+  } finally {
+    await admin.ok('/admin/security/policy', {
+      maxPlaybackSessions: previousPolicy.maxPlaybackSessions,
+      watermarkOpacity: previousPolicy.watermarkOpacity,
+    });
+  }
   await page.screenshot({ path: 'docs/evidence/security-identity-desktop.png', fullPage: true });
   await page.getByRole('link', { name: 'Security Assessment', exact: true }).click();
   const report = JSON.parse(

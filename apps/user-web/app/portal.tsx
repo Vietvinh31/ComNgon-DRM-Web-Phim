@@ -3,7 +3,12 @@ import { AccountSecurity } from '../../../packages/ui/account-security';
 import { ActivationQR } from '../../../packages/ui/activation-qr';
 import { Localized, LanguageToggle, useLanguage } from '../../../packages/ui/i18n';
 import { useEffect, useState, useRef } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { CinemaHome } from './cinema-home';
+import { CinemaNavigation } from './cinema-navigation';
+import { ThemeToggle } from '../../../packages/ui/theme';
+import { NotificationMenu } from './notification-menu';
+import { MovieCard as Card } from './movie-card';
 import Link from 'next/link';
 import {
   Home,
@@ -16,16 +21,13 @@ import {
   Search,
   Bell,
   ChevronDown,
-  ChevronRight,
   Play,
   Info,
-  Flame,
   Clock,
   ShieldCheck,
   LogOut,
   Menu,
   X,
-  Crown,
   QrCode,
   Send,
   Film,
@@ -100,54 +102,16 @@ function Empty({
     </Localized>
   );
 }
-function Card({ movie, landscape = false }: { movie: any; landscape?: boolean }) {
-  return (
-    <Localized>
-      {
-        <Link
-          href={'/movies/' + movie.id}
-          className={'movie-card ' + (landscape ? 'landscape' : '')}
-        >
-          <div className="poster" style={{ backgroundImage: `url(${movie.poster})` }}>
-            <div className="poster-shade" />
-            <span className="poster-top">
-              {movie.access === 'ACTIVE' ? (
-                <Status value="ACTIVE" />
-              ) : movie.featured ? (
-                <span className="badge exclusive">
-                  <Crown size={12} /> Tuyển chọn
-                </span>
-              ) : (
-                <span className="quality">HD</span>
-              )}
-            </span>
-            <span className="poster-title">{movie.title}</span>
-            <span className="poster-hover">
-              <Play fill="currentColor" size={24} />
-            </span>
-            <span className="demo-tag">DEMO</span>
-          </div>
-          {!landscape && (
-            <div className="card-meta">
-              <strong>{movie.title}</strong>
-              <span>
-                {movie.year} <i /> {movie.kind === 'SERIES' ? 'Phim bộ' : 'Phim lẻ'} <i />{' '}
-                {movie.genres[0]}
-              </span>
-            </div>
-          )}
-        </Link>
-      }
-    </Localized>
-  );
-}
 export function UserPortal() {
   const path = usePathname(),
     router = useRouter();
+  const params = useSearchParams();
+  const queryKey = params.toString();
   const [user, setUser] = useState<any>(null),
     [authReady, setAuthReady] = useState(false),
     [loading, setLoading] = useState(true),
     [movies, setMovies] = useState<any[]>([]),
+    [bannerMovies, setBannerMovies] = useState<any[]>([]),
     [requests, setRequests] = useState<any[]>([]),
     [notifications, setNotifications] = useState<any[]>([]),
     [history, setHistory] = useState<any[]>([]),
@@ -159,22 +123,35 @@ export function UserPortal() {
     [kind, setKind] = useState(''),
     [sort, setSort] = useState('featured'),
     [mobile, setMobile] = useState(false),
+    [scrolled, setScrolled] = useState(false),
     [profile, setProfile] = useState(false),
     [qr, setQr] = useState(false),
     [scannedCode, setScannedCode] = useState(''),
-    [watch, setWatch] = useState<any>(null),
-    [heroIndex, setHeroIndex] = useState(0);
+    [watch, setWatch] = useState<any>(null);
   const lang = useLanguage();
   const searchRef = useRef<HTMLInputElement>(null);
   const t = (s: string) => (lang === 'en' ? english[s] || s : s);
   const authMode = path.slice(1);
   const authPage = ['login', 'register', 'forgot', 'reset'].includes(authMode);
+  useEffect(() => {
+    const updateHeader = () => setScrolled(window.scrollY > 24);
+    updateHeader();
+    window.addEventListener('scroll', updateHeader, { passive: true });
+    return () => window.removeEventListener('scroll', updateHeader);
+  }, []);
   async function load() {
     setError('');
     setLoading(true);
     try {
       const data = await api('/movies?limit=100');
       setMovies(data.items);
+      if (path === '/') {
+        const banners = await api('/home/featured');
+        setBannerMovies(banners);
+        setMovies([
+          ...new Map([...banners, ...data.items].map((movie: any) => [movie.id, movie])).values(),
+        ]);
+      }
       if (user) {
         const [r, n, h] = await Promise.all([
           api('/access-requests'),
@@ -211,14 +188,76 @@ export function UserPortal() {
     setMobile(false);
     setWatch(null);
     setProfile(false);
-    setKind(new URLSearchParams(location.search).get('kind') || '');
   }, [path, user, authReady]);
+  useEffect(() => {
+    if (path !== '/' || !authReady) return;
+    let cancelled = false;
+    let inFlight = false;
+    const refresh = async () => {
+      if (document.hidden || inFlight) return;
+      inFlight = true;
+      try {
+        const [banners, catalog] = await Promise.all([
+          api('/home/featured'),
+          api('/movies?limit=100'),
+        ]);
+        if (!cancelled) {
+          setBannerMovies(banners);
+          setMovies([
+            ...new Map(
+              [...banners, ...catalog.items].map((movie: any) => [movie.id, movie]),
+            ).values(),
+          ]);
+        }
+      } catch {
+        /* Keep the current catalog while a connection is unavailable. */
+      } finally {
+        inFlight = false;
+      }
+    };
+    const timer = window.setInterval(() => void refresh(), 30000);
+    const wake = () => {
+      void refresh();
+    };
+    window.addEventListener('focus', wake);
+    document.addEventListener('visibilitychange', wake);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', wake);
+      document.removeEventListener('visibilitychange', wake);
+    };
+  }, [path, authReady, user?.id]);
   useEffect(() => {
     if (toast) {
       const id = setTimeout(() => setToast(''), 4500);
       return () => clearTimeout(id);
     }
   }, [toast]);
+  useEffect(() => {
+    const query = new URLSearchParams(queryKey);
+    setKind(query.get('kind') || '');
+    setGenre(query.get('genre') || '');
+    setSort(query.get('sort') || 'featured');
+    setMobile(false);
+    setProfile(false);
+  }, [queryKey]);
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobile(false);
+        setProfile(false);
+      }
+    };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, []);
+  const updateFilter = (key: string, value: string) => {
+    const query = new URLSearchParams(queryKey);
+    if (value) query.set(key, value);
+    else query.delete(key);
+    router.push('/explore?' + query.toString(), { scroll: false });
+  };
   async function action(fn: () => Promise<any>, message: string) {
     try {
       await fn();
@@ -241,7 +280,6 @@ export function UserPortal() {
     return true;
   };
   if (authPage) return <Localized>{<Auth mode={authMode} onSuccess={loggedIn} />}</Localized>;
-  const hero = movies[heroIndex % Math.max(movies.length, 1)];
   const unlocked = movies.filter((m) => m.access === 'ACTIVE');
   const filtered = movies
     .filter(
@@ -262,34 +300,24 @@ export function UserPortal() {
             : 0,
     );
   const genres = [...new Set(movies.flatMap((m) => m.genres))] as string[];
-  const sectionTitle = (title: string, href?: string, Icon = Flame) => (
-    <div className="section-title">
-      <h2>
-        <Icon size={23} />
-        {t(title)}
-      </h2>
-      {href && (
-        <Link href={href}>
-          {t('Xem tất cả')} <ChevronRight size={15} />
-        </Link>
-      )}
-    </div>
-  );
   return (
     <Localized>
       {
-        <div className="app-shell">
-          <header className="topbar">
+        <div className="app-shell cinema-shell">
+          <header className={`topbar${scrolled ? ' is-scrolled' : ''}`}>
             <button
               className="icon-button mobile-toggle"
               onClick={() => setMobile(!mobile)}
               aria-label="Mở menu"
+              aria-expanded={mobile}
+              aria-controls="viewer-menu"
             >
               <Menu />
             </button>
             <Link href="/" className="top-logo">
               <Logo />
             </Link>
+            <CinemaNavigation />
             <div className="search-box">
               <Search size={20} />
               <input
@@ -309,12 +337,25 @@ export function UserPortal() {
               <kbd>Ctrl K</kbd>
             </div>
             <LanguageToggle />
-            <Link href="/notifications" className="notification-button" aria-label="Thông báo">
-              <Bell size={22} />
-              {notifications.some((n) => !n.readAt) && <i />}
-            </Link>
+            <ThemeToggle />
+            <NotificationMenu
+              key={user?.id || 'guest'}
+              signedIn={!!user}
+              items={notifications}
+              onUpdate={setNotifications}
+              onOpen={() => {
+                setProfile(false);
+                setMobile(false);
+              }}
+            />
             {user ? (
-              <button className="profile-button" onClick={() => setProfile(!profile)}>
+              <button
+                className="profile-button"
+                aria-label="Tài khoản"
+                aria-expanded={profile}
+                aria-controls="viewer-account-menu"
+                onClick={() => setProfile(!profile)}
+              >
                 <span className="avatar">{user.name.slice(0, 1)}</span>
                 <span>
                   {user.name}
@@ -328,9 +369,18 @@ export function UserPortal() {
               </Link>
             )}
             {profile && (
-              <div className="profile-dropdown">
+              <div className="profile-dropdown" id="viewer-account-menu">
                 <Link href="/account">
                   <UserRound size={17} /> {t('Tài khoản')}
+                </Link>
+                <Link href="/unlocked">
+                  <Unlock size={17} /> Phim đã mở khóa
+                </Link>
+                <Link href="/activate">
+                  <Ticket size={17} /> Nhập mã kích hoạt
+                </Link>
+                <Link href="/requests">
+                  <Ticket size={17} /> Yêu cầu của tôi
                 </Link>
                 <Link href="/history">
                   <History size={17} /> {t('Lịch sử xem')}
@@ -349,7 +399,21 @@ export function UserPortal() {
               </div>
             )}
           </header>
-          <aside className={'sidebar ' + (mobile ? 'open' : '')}>
+          <aside
+            id="viewer-menu"
+            aria-label="Menu người xem"
+            className={'sidebar ' + (mobile ? 'open' : '')}
+          >
+            <div className="drawer-heading">
+              <strong>Menu</strong>
+              <button
+                className="icon-button"
+                aria-label="Đóng menu"
+                onClick={() => setMobile(false)}
+              >
+                <X size={22} />
+              </button>
+            </div>
             <nav>
               {nav.map(([href, label, Icon]) => (
                 <Link href={href} key={href} className={path === href ? 'active' : ''}>
@@ -392,14 +456,14 @@ export function UserPortal() {
                 một câu chuyện hay.
               </p>
               <span>
-                <ShieldCheck size={14} /> Bảo vệ bởi ClearKey DRM
+                <ShieldCheck size={14} /> Kiểm soát quyền xem · Hỗ trợ ClearKey DRM
               </span>
             </div>
           </aside>
           {mobile && (
             <button
               className="mobile-shade"
-              aria-label="Đóng menu"
+              aria-label="Đóng lớp phủ menu"
               onClick={() => setMobile(false)}
             />
           )}
@@ -422,232 +486,18 @@ export function UserPortal() {
             ) : (
               <>
                 {path === '/' && (
-                  <>
-                    <div className="welcome-line">
-                      <div>
-                        <h1>
-                          {t('Chào buổi tối,')} {user ? user.name.split(' ').slice(-1) : 'bạn'}{' '}
-                          <span>✦</span>
-                        </h1>
-                        <p>{t('Không gian điện ảnh của riêng bạn.')}</p>
-                      </div>
-                      <span className="date-label">
-                        {new Date().toLocaleDateString('vi-VN', {
-                          weekday: 'long',
-                          day: 'numeric',
-                          month: 'long',
-                        })}
-                      </span>
-                    </div>
-                    <div className="home-columns">
-                      <div className="home-content">
-                        {hero ? (
-                          <section
-                            className="hero"
-                            style={{ backgroundImage: `url(${hero.backdrop})` }}
-                          >
-                            <div className="hero-shade" />
-                            <div className="hero-content">
-                              <span className="hero-label">
-                                <Crown size={14} /> BỘ SƯU TẬP COMNGON
-                              </span>
-                              <p className="hero-overline">{hero.originalTitle}</p>
-                              <h2>{hero.title}</h2>
-                              <div className="hero-meta">
-                                <span>{hero.year}</span>
-                                <i />
-                                <span>{hero.kind === 'SERIES' ? 'Phim bộ' : 'Phim lẻ'}</span>
-                                <i />
-                                <span>{hero.genres.join(' · ')}</span>
-                                <span className="quality">HD</span>
-                              </div>
-                              <p className="hero-description">{hero.description}</p>
-                              <div className="hero-buttons">
-                                <Link href={'/movies/' + hero.id} className="btn primary">
-                                  <Play size={18} fill="currentColor" />
-                                  {t(hero.access === 'ACTIVE' ? 'Xem ngay' : 'Chi tiết phim')}
-                                </Link>
-                                <button
-                                  className="btn translucent"
-                                  onClick={() =>
-                                    requireUser() &&
-                                    action(
-                                      () => api('/favorites/' + hero.id, {}),
-                                      'Đã cập nhật danh sách yêu thích',
-                                    )
-                                  }
-                                >
-                                  <Heart size={18} fill={hero.favorite ? 'currentColor' : 'none'} />{' '}
-                                  Phim của tôi
-                                </button>
-                              </div>
-                            </div>
-                            <span className="hero-demo">Bộ sưu tập demo · Video mẫu 12 giây</span>
-                            <div className="hero-pagination">
-                              {movies.slice(0, 6).map((m, i) => (
-                                <button
-                                  key={m.id}
-                                  className={heroIndex === i ? 'active' : ''}
-                                  aria-label={'Banner ' + (i + 1)}
-                                  onClick={() => setHeroIndex(i)}
-                                />
-                              ))}
-                            </div>
-                            <button
-                              className="hero-next"
-                              aria-label="Phim tiếp theo"
-                              onClick={() => setHeroIndex((heroIndex + 1) % movies.length)}
-                            >
-                              <ChevronRight />
-                            </button>
-                          </section>
-                        ) : (
-                          <Empty
-                            text="Bộ sưu tập đang được chuẩn bị"
-                            detail="Quản trị viên cần kiểm tra và phát hành video để phim xuất hiện."
-                          />
-                        )}
-                        {sectionTitle('Phim nổi bật', '/explore')}
-                        <div className="poster-grid">
-                          {movies.slice(0, 6).map((m) => (
-                            <Card key={m.id} movie={m} />
-                          ))}
-                        </div>
-                        {sectionTitle('Phim đã mở khóa', '/unlocked', Unlock)}
-                        {unlocked.length ? (
-                          <div className="landscape-grid">
-                            {unlocked.slice(0, 3).map((m) => (
-                              <Card key={m.id} movie={m} landscape />
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="unlock-callout">
-                            <div className="callout-icon">
-                              <Unlock size={26} />
-                            </div>
-                            <div>
-                              <h3>Câu chuyện tiếp theo đang chờ bạn</h3>
-                              <p>Chọn phim và gửi yêu cầu, hoặc nhập mã để mở khóa.</p>
-                            </div>
-                            <Link className="btn outline small" href="/activate">
-                              Nhập mã
-                            </Link>
-                          </div>
-                        )}
-                        {history.length > 0 && (
-                          <>
-                            {sectionTitle('Tiếp tục xem', '/history', History)}
-                            <div className="landscape-grid">
-                              {history.slice(0, 3).map((h) => (
-                                <Link
-                                  key={h.episodeId}
-                                  href={'/movies/' + h.episode.movieId}
-                                  className="continue-card"
-                                >
-                                  <img src={h.episode.movie.poster} alt="" />
-                                  <div>
-                                    <strong>{h.episode.movie.title}</strong>
-                                    <p>{h.episode.title}</p>
-                                    <progress value={h.position} max={h.duration || 1} />
-                                  </div>
-                                </Link>
-                              ))}
-                            </div>
-                          </>
-                        )}
-                        {sectionTitle('Mới trên ComNgon', '/explore', Film)}
-                        <div className="poster-grid">
-                          {movies
-                            .slice()
-                            .reverse()
-                            .map((m) => (
-                              <Card key={m.id} movie={m} />
-                            ))}
-                        </div>
-                      </div>
-                      <aside className="right-rail">
-                        <section className="panel membership">
-                          <span>
-                            <Crown size={19} /> KHÔNG GIAN CỦA BẠN
-                          </span>
-                          <h2>
-                            Trọn vẹn từng
-                            <br />
-                            <em>khoảnh khắc.</em>
-                          </h2>
-                          <p>Mở khóa những bộ phim bạn yêu thích bằng yêu cầu hoặc mã kích hoạt.</p>
-                          <span className="membership-tag">
-                            <ShieldCheck size={13} /> Tài khoản miễn phí
-                          </span>
-                        </section>
-                        <section className="panel">
-                          <h3>
-                            <Ticket size={20} /> Nhập mã kích hoạt
-                          </h3>
-                          <Activation
-                            compact
-                            onDone={() => {
-                              setToast('Đã mở khóa bộ phim');
-                              void load();
-                            }}
-                          />
-                        </section>
-                        <section className="panel">
-                          <div className="section-title">
-                            <h3>
-                              <Ticket size={20} /> Yêu cầu của tôi
-                            </h3>
-                            <Link href="/requests">
-                              <ChevronRight size={18} />
-                            </Link>
-                          </div>
-                          {requests.length ? (
-                            requests.slice(0, 3).map((r) => (
-                              <div className="mini-request" key={r.id}>
-                                <img src={r.movie.poster} alt="" />
-                                <div>
-                                  <strong>{r.movie.title}</strong>
-                                  <span>Mở khóa toàn bộ phim</span>
-                                  <Status value={r.status} />
-                                </div>
-                              </div>
-                            ))
-                          ) : (
-                            <div className="mini-empty">
-                              <Ticket size={28} />
-                              <p>Bạn chưa gửi yêu cầu nào.</p>
-                              <Link href="/explore">Tìm bộ phim đầu tiên</Link>
-                            </div>
-                          )}
-                        </section>
-                        <section className="panel">
-                          <h3>
-                            <Clock size={20} /> Hành trình điện ảnh
-                          </h3>
-                          <div className="usage-grid">
-                            <div>
-                              <Play size={22} />
-                              <b>{unlocked.length}</b>
-                              <span>Phim đã mở khóa</span>
-                            </div>
-                            <div>
-                              <Clock size={22} />
-                              <b>
-                                {Math.round(history.reduce((sum, h) => sum + h.position, 0) / 60)}{' '}
-                                <small>phút</small>
-                              </b>
-                              <span>Tiến độ đã lưu</span>
-                            </div>
-                          </div>
-                        </section>
-                        <div className="rail-footer">
-                          ComNgon · Made for movie lovers.
-                          <br />
-                          <Link href="/help">Về nền tảng & bảo vệ nội dung</Link>
-                        </div>
-                      </aside>
-                    </div>
-                  </>
+                  <CinemaHome
+                    movies={movies}
+                    bannerMovies={bannerMovies}
+                    history={history}
+                    onFavorite={(movie) => {
+                      if (requireUser())
+                        void action(
+                          () => api('/favorites/' + movie.id, {}),
+                          'Đã cập nhật danh sách yêu thích',
+                        );
+                    }}
+                  />
                 )}
                 {path === '/explore' && (
                   <>
@@ -659,7 +509,7 @@ export function UserPortal() {
                     <div className="filters">
                       <button
                         className={!genre ? 'chip active' : 'chip'}
-                        onClick={() => setGenre('')}
+                        onClick={() => updateFilter('genre', '')}
                       >
                         Tất cả thể loại
                       </button>
@@ -667,14 +517,14 @@ export function UserPortal() {
                         <button
                           key={g}
                           className={genre === g ? 'chip active' : 'chip'}
-                          onClick={() => setGenre(g)}
+                          onClick={() => updateFilter('genre', g)}
                         >
                           {g}
                         </button>
                       ))}
                       <select
                         value={kind}
-                        onChange={(e) => setKind(e.target.value)}
+                        onChange={(e) => updateFilter('kind', e.target.value)}
                         aria-label="Loại phim"
                       >
                         <option value="">Tất cả phim</option>
@@ -683,7 +533,7 @@ export function UserPortal() {
                       </select>
                       <select
                         value={sort}
-                        onChange={(e) => setSort(e.target.value)}
+                        onChange={(e) => updateFilter('sort', e.target.value)}
                         aria-label="Sắp xếp"
                       >
                         <option value="featured">Nổi bật</option>
@@ -729,6 +579,9 @@ export function UserPortal() {
                         </div>
                         <p>{detail.description}</p>
                         <Status value={detail.access} />
+                        {detail.access === 'ACTIVE' && detail.expiresAt === null && (
+                          <span className="expires">Quyền xem vĩnh viễn</span>
+                        )}
                         {detail.expiresAt && (
                           <span className="expires"> Có quyền đến {date(detail.expiresAt)}</span>
                         )}
@@ -815,7 +668,12 @@ export function UserPortal() {
                     )}
                     <div className="detail-body">
                       <section>
-                        {sectionTitle('Danh sách tập', undefined, Film)}
+                        <div className="section-title">
+                          <h2>
+                            <Film size={23} />
+                            Danh sách tập
+                          </h2>
+                        </div>
                         <div className="episode-list">
                           {detail.episodes.map((e: any) => (
                             <button
@@ -1077,11 +935,33 @@ export function UserPortal() {
                   </>
                 )}
                 {path === '/account' && (
-                  <Account
-                    user={user}
-                    onUpdate={async () => setUser((await api('/auth/me')).user)}
-                    notify={setToast}
-                  />
+                  <>
+                    {user && (
+                      <section className="account-library">
+                        <h2>Thư viện của bạn</h2>
+                        <div>
+                          <Link href="/unlocked">
+                            <Unlock size={20} />
+                            <strong>{unlocked.length}</strong> Phim đã mở khóa
+                          </Link>
+                          <Link href="/favorites">
+                            <Heart size={20} /> Phim của tôi
+                          </Link>
+                          <Link href="/activate">
+                            <Ticket size={20} /> Nhập mã kích hoạt / QR
+                          </Link>
+                          <Link href="/requests">
+                            <Clock size={20} /> Yêu cầu của tôi
+                          </Link>
+                        </div>
+                      </section>
+                    )}
+                    <Account
+                      user={user}
+                      onUpdate={async () => setUser((await api('/auth/me')).user)}
+                      notify={setToast}
+                    />
+                  </>
                 )}
                 {path === '/help' && (
                   <>
@@ -1143,7 +1023,11 @@ export function UserPortal() {
             <footer className="app-footer">
               <Logo />
               <span>Những câu chuyện hay, được bảo vệ trọn vẹn.</span>
-              <Link href="/help">Trợ giúp & thông tin</Link>
+              <nav aria-label="Liên kết hỗ trợ">
+                <Link href="/activate">Nhập mã kích hoạt</Link>
+                <Link href="/account">Tài khoản</Link>
+                <Link href="/help">Trợ giúp & thông tin</Link>
+              </nav>
             </footer>
           </main>
           {toast && (

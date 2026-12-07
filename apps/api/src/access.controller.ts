@@ -7,15 +7,19 @@ export async function grant(
   tx: any,
   userId: string,
   movieId: string,
-  days: number,
+  days: number | null,
   sourceType: string,
   sourceId: string,
   grantedBy?: string,
 ) {
   const old = await tx.entitlement.findUnique({ where: { userId_movieId: { userId, movieId } } });
-  const expiry = new Date(
-    Math.max(Date.now(), entitlementActive(old) ? old.expiresAt.getTime() : 0) + days * 86400000,
-  );
+  const expiry =
+    days === null || (entitlementActive(old) && old.expiresAt === null)
+      ? null
+      : new Date(
+          Math.max(Date.now(), entitlementActive(old) ? (old.expiresAt?.getTime() ?? 0) : 0) +
+            days * 86400000,
+        );
   return tx.entitlement.upsert({
     where: { userId_movieId: { userId, movieId } },
     create: { userId, movieId, sourceType, sourceId, grantedBy, expiresAt: expiry },
@@ -81,7 +85,7 @@ export class AccessController {
         !activation ||
         (movieId && activation.movieId !== movieId) ||
         activation.disabledAt ||
-        activation.expiresAt <= new Date() ||
+        (activation.expiresAt !== null && activation.expiresAt <= new Date()) ||
         activation.uses >= activation.maxUses ||
         (activation.targetUserId && activation.targetUserId !== userId) ||
         !activation.movie.published ||

@@ -72,7 +72,7 @@ async function main() {
         403,
       );
     });
-    await check('Password-only ADMIN cannot use the streaming upload route', async () => {
+    await check('Revoked password-only ADMIN cannot use the streaming upload route', async () => {
       const email = 'upload-mfa-' + randomUUID() + '@example.test',
         password = 'Upload-fixture-password';
       await db.user.create({
@@ -85,9 +85,10 @@ async function main() {
         },
       });
       const pending = new Client('http://localhost:3001');
-      await pending.ok('/auth/login', { email, password });
-      assert.equal((await send(pending.cookie, pending.csrf, Buffer.from('test'))).status, 403);
+      const login = await pending.ok('/auth/login', { email, password });
+      assert.equal(login.mfaRequired, false);
       await pending.ok('/auth/logout', {});
+      assert.equal((await send(pending.cookie, pending.csrf, Buffer.from('test'))).status, 401);
     });
     await check('Oversize Content-Length is rejected before reading hundreds of MB', async () => {
       const status = await new Promise<number>((resolve, reject) => {

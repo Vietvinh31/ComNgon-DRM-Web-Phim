@@ -30,7 +30,10 @@ const image = z
   .string()
   .max(1500)
   .refine(
-    (s) => s.startsWith('/art/') || /^https:\/\//.test(s),
+    (s) =>
+      s.startsWith('/art/') ||
+      /^https:\/\//.test(s) ||
+      /^\/api\/v1\/artwork\/[a-f0-9-]{36}\.webp$/.test(s),
     'Ảnh phải là /art/... hoặc URL HTTPS',
   );
 const movieSchema = z.object({
@@ -48,6 +51,7 @@ const movieSchema = z.object({
   poster: image,
   backdrop: image,
   trailer: z.url().startsWith('https://').nullable().optional(),
+  drmEnabled: z.boolean().optional(),
   featured: z.boolean().default(false),
   genres: z.array(z.string().min(1).max(60)).max(10).default([]),
 });
@@ -106,7 +110,11 @@ export class AdminController {
       db.videoAsset.count({ where: { status: 'READY' } }),
       db.accessRequest.count({ where: { status: 'PENDING' } }),
       db.entitlement.count({
-        where: { revokedAt: null, startsAt: { lte: now }, expiresAt: { gt: now } },
+        where: {
+          revokedAt: null,
+          startsAt: { lte: now },
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
       }),
       db.playbackSession.findMany({
         where: { createdAt: { gte: new Date(Date.now() - 7 * 86400000) } },
@@ -134,7 +142,11 @@ export class AdminController {
         where: {
           roleName: 'USER',
           entitlements: {
-            some: { revokedAt: null, startsAt: { lte: now }, expiresAt: { gt: now } },
+            some: {
+              revokedAt: null,
+              startsAt: { lte: now },
+              OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+            },
           },
         },
       }),
@@ -142,7 +154,11 @@ export class AdminController {
         where: {
           roleName: 'USER',
           entitlements: {
-            none: { revokedAt: null, startsAt: { lte: now }, expiresAt: { gt: now } },
+            none: {
+              revokedAt: null,
+              startsAt: { lte: now },
+              OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+            },
           },
           requests: { some: { status: 'PENDING' } },
         },
@@ -183,7 +199,17 @@ export class AdminController {
         seasons: true,
         episodes: {
           include: {
-            asset: { select: { id: true, status: true, duration: true, verifiedAt: true } },
+            asset: {
+              select: {
+                id: true,
+                status: true,
+                duration: true,
+                drmEnabled: true,
+                verifiedAt: true,
+                previewDuration: true,
+                previewCreatedAt: true,
+              },
+            },
           },
         },
       },
@@ -215,7 +241,19 @@ export class AdminController {
   ) {
     await authenticate(req, true);
     const { genres, ...data } = parse(movieSchema, body);
-    return db.$transaction(async (tx) => {
+    return serial(async (tx) => {
+      const current = await tx.movie.findUniqueOrThrow({
+        where: { id },
+        include: { episodes: { include: { asset: true } } },
+      });
+      if (
+        data.drmEnabled !== undefined &&
+        data.drmEnabled !== current.drmEnabled &&
+        current.episodes.some((e) => e.asset)
+      )
+        throw new BadRequestException(
+          'Không thể đổi chế độ DRM sau khi đã tải video. Hãy tạo phim mới cho chế độ khác.',
+        );
       await tx.movieGenre.deleteMany({ where: { movieId: id } });
       const result = await tx.movie.update({
         where: { id },
@@ -257,7 +295,9 @@ export class AdminController {
         (!episodes.length ||
           episodes.some((e) => e.asset?.status !== 'READY' || !e.asset?.verifiedAt))
       )
-        throw new BadRequestException('Mọi tập phải mã hóa và được kiểm tra trước khi phát hành.');
+        throw new BadRequestException(
+          'Mọi tập phải xử lý xong và được kiểm tra trước khi phát hành.',
+        );
       await tx.episode.updateMany({ where: { movieId: id }, data: { published } });
       await tx.movie.update({ where: { id }, data: { published } });
       await tx.auditLog.create({
@@ -347,9 +387,23 @@ export class AdminController {
         throw new BadRequestException('Nội dung không phải video được hỗ trợ.');
       const sourcePath = `sources/${randomUUID()}/source.mp4`;
       const size = await importObject(sourcePath, file.path);
-      const asset = await db.videoAsset.create({
-        data: { episodeId, sourcePath, bytes: BigInt(size), jobs: { create: {} } },
-        include: { jobs: true },
+      const asset = await serial(async (tx) => {
+        const episode = await tx.episode.findUniqueOrThrow({
+          where: { id: episodeId },
+          include: { movie: true, asset: true },
+        });
+        if (episode.published || episode.asset || episode.movie.deletedAt)
+          throw new BadRequestException('Tập phim không còn cho phép tải video.');
+        return tx.videoAsset.create({
+          data: {
+            episodeId,
+            sourcePath,
+            drmEnabled: episode.movie.drmEnabled,
+            bytes: BigInt(size),
+            jobs: { create: {} },
+          },
+          include: { jobs: true },
+        });
       });
       await enqueue(asset.jobs[0].id);
       await audit(req.account!.id, 'VIDEO_UPLOADED', asset.id);
@@ -385,19 +439,21 @@ export class AdminController {
   @Post('assets/:id/verify') async verify(@Req() req: AuthRequest, @Param('id') id: string) {
     await authenticate(req, true);
     const asset = await db.videoAsset.findUnique({ where: { id }, include: { key: true } });
-    if (!asset || asset.status !== 'READY' || !asset.key)
-      throw new BadRequestException('Video chưa mã hóa.');
+    if (!asset || asset.status !== 'READY' || (asset.drmEnabled && !asset.key))
+      throw new BadRequestException('Video chưa sẵn sàng.');
     const preview = await db.playbackSession.findFirst({
       where: {
         userId: req.account!.id,
         episodeId: asset.episodeId,
         preview: true,
-        licenses: { some: { success: true } },
+        ...(asset.drmEnabled
+          ? { licenses: { some: { success: true } } }
+          : { lastSeenAt: { gt: db.playbackSession.fields.createdAt } }),
       },
     });
     if (!preview)
       throw new BadRequestException(
-        'Hãy preview và nhận license thành công trước khi đánh dấu kiểm tra.',
+        'Hãy mở Preview và kiểm tra video trước khi xác nhận (video DRM cần nhận license thành công).',
       );
     await db.videoAsset.update({
       where: { id },
@@ -496,8 +552,8 @@ export class AdminController {
       z.object({
         movieId: z.string().uuid(),
         maxUses: z.coerce.number().int().min(1).max(1000).default(1),
-        codeHours: z.coerce.number().int().min(1).max(8760).default(24),
-        entitlementDays: daysSchema.default(7),
+        codeHours: z.coerce.number().int().min(1).max(8760).nullable().default(24),
+        entitlementDays: daysSchema.nullable().default(7),
         targetUserId: z.string().uuid().optional(),
       }),
       body,
@@ -509,7 +565,7 @@ export class AdminController {
         ...rest,
         codeHash: hash(code),
         hint: code.slice(-6),
-        expiresAt: new Date(Date.now() + codeHours * 3600000),
+        expiresAt: codeHours === null ? null : new Date(Date.now() + codeHours * 3600000),
         createdBy: req.account!.id,
       },
     });
@@ -648,6 +704,7 @@ export class AdminController {
     await authenticate(req, true);
     return {
       keys: await db.drmKey.findMany({
+        orderBy: { createdAt: 'desc' },
         select: {
           id: true,
           kid: true,
@@ -657,6 +714,7 @@ export class AdminController {
             select: {
               status: true,
               verifiedAt: true,
+              duration: true,
               episode: {
                 select: {
                   id: true,

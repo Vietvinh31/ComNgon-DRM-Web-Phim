@@ -16,7 +16,7 @@ test('user signs up, requests access, admin approves, encrypted video plays and 
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Tạo tài khoản', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Chào buổi tối/ })).toBeVisible();
+  await expect(page.locator('.hero h1')).toBeVisible();
   await page.goto('/movies/' + movie.id);
   await page.getByRole('button', { name: 'Yêu cầu mở khóa', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Đang chờ phê duyệt' })).toBeVisible();
@@ -71,7 +71,7 @@ test('catalog, auth and admin layouts render at desktop and mobile widths', asyn
   await expect(page.getByRole('heading', { name: 'Mừng bạn trở lại' })).toBeVisible();
   await page.screenshot({ path: 'docs/evidence/login-desktop.png', fullPage: true });
   await page.goto('/');
-  await expect(page.locator('.hero h2')).toBeVisible();
+  await expect(page.locator('.hero h1')).toBeVisible();
   await page.screenshot({ path: 'docs/evidence/user-desktop.png', fullPage: true });
   await page.goto('/explore');
   await page.getByLabel('Tìm kiếm phim', { exact: true }).fill('bình minh');
@@ -109,7 +109,16 @@ test('catalog, auth and admin layouts render at desktop and mobile widths', asyn
   await expect(p.locator('.stat-card')).toHaveCount(4);
   await p.screenshot({ path: 'docs/evidence/admin-desktop.png', fullPage: true });
   await p.setViewportSize({ width: 390, height: 844 });
-  await p.screenshot({ path: 'docs/evidence/admin-mobile.png', fullPage: true });
+  await expect
+    .poll(() =>
+      p.locator('.admin-sidebar').evaluate((element) => element.getBoundingClientRect().right),
+    )
+    .toBeLessThanOrEqual(0);
+  await p.screenshot({
+    path: 'docs/evidence/admin-mobile.png',
+    fullPage: true,
+    animations: 'disabled',
+  });
   expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   await context.close();
 });

@@ -441,6 +441,7 @@ export class SecurityController {
       !episode.movie.demo ||
       !episode.published ||
       episode.asset?.status !== 'READY' ||
+      !episode.asset.drmEnabled ||
       episode.asset.duration > 30 ||
       !entitlementActive(right)
     )

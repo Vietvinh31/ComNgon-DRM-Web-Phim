@@ -51,7 +51,8 @@ export async function checkPlayback(id: string, userId: string) {
         p.fingerprint.revokedAt ||
         p.fingerprint.userId !== userId ||
         p.fingerprint.episodeId !== p.episodeId)) ||
-    !p.episode.asset?.key ||
+    !p.episode.asset ||
+    (p.episode.asset.drmEnabled && !p.episode.asset.key) ||
     p.episode.asset.status !== 'READY'
   )
     throw new ForbiddenException('Phiên xem không hợp lệ hoặc đã hết hạn.');
@@ -90,7 +91,7 @@ export class PlaybackController {
         where: { id: episodeId },
         include: { movie: true, asset: { include: { key: true } } },
       });
-      if (!e || e.asset?.status !== 'READY' || !e.asset.key)
+      if (!e || e.asset?.status !== 'READY' || (e.asset.drmEnabled && !e.asset.key))
         throw new BadRequestException('Video chưa sẵn sàng.');
       if (
         !preview &&
@@ -116,11 +117,12 @@ export class PlaybackController {
       });
       if (active >= (policy?.maxPlaybackSessions || Number(process.env.MAX_PLAYBACK_SESSIONS || 2)))
         throw new ForbiddenException('Đã đạt giới hạn phiên xem đồng thời. Hãy đóng phiên khác.');
-      const fingerprint = !preview
-        ? await tx.fingerprintRecord.findUnique({
-            where: { userId_episodeId: { userId: req.account!.id, episodeId } },
-          })
-        : null;
+      const fingerprint =
+        !preview && e.asset.drmEnabled
+          ? await tx.fingerprintRecord.findUnique({
+              where: { userId_episodeId: { userId: req.account!.id, episodeId } },
+            })
+          : null;
       const playback = await tx.playbackSession.create({
         data: {
           userId: req.account!.id,
@@ -133,13 +135,18 @@ export class PlaybackController {
           expiresAt: new Date(Date.now() + 4 * 3600000),
         },
       });
-      return { ...playback, watermarkOpacity: policy?.watermarkOpacity || 0.5 };
+      return {
+        ...playback,
+        drmEnabled: e.asset.drmEnabled,
+        demo: e.movie.demo,
+        watermarkOpacity: policy?.watermarkOpacity || 0.5,
+      };
     });
     return {
       ...result,
       ...mediaAccess(result.id),
       manifest: `/api/v1/media/${result.id}/manifest.mpd`,
-      license: '/api/v1/drm/clearkey/license',
+      license: result.drmEnabled ? '/api/v1/drm/clearkey/license' : null,
     };
   }
   @Post('playback/:id/heartbeat') async heartbeat(
@@ -227,6 +234,7 @@ export class PlaybackController {
       await authenticate(req);
       const playbackId = parse(z.string().uuid(), req.headers['x-playback-session']);
       const p = await checkPlayback(playbackId, req.account!.id);
+      if (!p.episode.asset!.drmEnabled) throw new ForbiddenException('Video không sử dụng DRM.');
       const { kids } = parse(
         z.object({
           kids: z

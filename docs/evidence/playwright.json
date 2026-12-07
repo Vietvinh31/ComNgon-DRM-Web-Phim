@@ -1,12 +1,9 @@
 {
   "config": {
     "argv": [
-      "C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\dependencies\\node\\bin\\node.exe",
+      "D:\\Đồ_Án_ANĐPT\\.tools\\node\\node.exe",
       "D:\\Đồ_Án_ANĐPT\\node_modules\\@playwright\\test\\cli.js",
-      "test",
-      "tests/e2e/upload-errors.spec.ts",
-      "tests/e2e/upload.spec.ts",
-      "tests/e2e/security-center.spec.ts"
+      "test"
     ],
     "configFile": "D:\\Đồ_Án_ANĐPT\\playwright.config.ts",
     "rootDir": "D:/Đồ_Án_ANĐPT/tests/e2e",
@@ -110,6 +107,674 @@
   },
   "suites": [
     {
+      "title": "admin-navigation.spec.ts",
+      "file": "admin-navigation.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Admin can navigate while a previous response is delayed and close the mobile menu",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5241,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:38:42.606Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ddce00f9c260239b5706-fd9adc53e4da980255d7",
+          "file": "admin-navigation.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "cinema-layout.spec.ts",
+      "file": "cinema-layout.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Cinema navigation keeps film type, genre and sorting correct across links, reload and back",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10997,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:38:48.021Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "7ef8fc508561522a6109-a2753913518eed69ac2d",
+          "file": "cinema-layout.spec.ts",
+          "line": 3,
+          "column": 1
+        },
+        {
+          "title": "Cinema layout fits narrow phones and tablet with working menu and genre navigation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10340,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:38:59.037Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "7ef8fc508561522a6109-a0629ba527601e409ea9",
+          "file": "cinema-layout.spec.ts",
+          "line": 38,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "demo-usability.spec.ts",
+      "file": "demo-usability.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Admin QR enrollment, isolated user login, separate portal cookies and visible DRM proof",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13068,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:39:09.405Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c58ba7f5f4c6773f0975-1e838de9f0ee394d1573",
+          "file": "demo-usability.spec.ts",
+          "line": 9,
+          "column": 1
+        },
+        {
+          "title": "A locked single movie has an inline code form and plays only after redemption",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5423,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:39:22.486Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c58ba7f5f4c6773f0975-31b5ea61f0e388af3121",
+          "file": "demo-usability.spec.ts",
+          "line": 72,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "drm-center.spec.ts",
+      "file": "drm-center.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "DRM explains real data, runs actual decryption proof and exports only public evidence",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6866,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:39:27.938Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e12cf945c5d54782e045-118bc5eca87817c17278",
+          "file": "drm-center.spec.ts",
+          "line": 20,
+          "column": 1
+        },
+        {
+          "title": "DRM proof failures and empty catalog never appear as successful evidence",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5179,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:39:34.820Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e12cf945c5d54782e045-bd9acd0548e159df8c9a",
+          "file": "drm-center.spec.ts",
+          "line": 119,
+          "column": 1
+        },
+        {
+          "title": "DRM metadata and proof still require admin authentication",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:39:40.017Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e12cf945c5d54782e045-73f0b258a81aa6308e8a",
+          "file": "drm-center.spec.ts",
+          "line": 141,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "language.spec.ts",
+      "file": "language.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Vietnamese and English switch across authentication, user and admin interfaces",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7542,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:39:40.046Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "49def915946a04ed21ee-2c86507f4399275be965",
+          "file": "language.spec.ts",
+          "line": 2,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "platform.spec.ts",
+      "file": "platform.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "user signs up, requests access, admin approves, encrypted video plays and revocation blocks it",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 27898,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:39:47.613Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "310f5d38cd89ad55ea3f-aaed371af691d7d53400",
+          "file": "platform.spec.ts",
+          "line": 5,
+          "column": 1
+        },
+        {
+          "title": "catalog, auth and admin layouts render at desktop and mobile widths",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15090,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:40:15.524Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "310f5d38cd89ad55ea3f-cf2fc3f8ea86373e68fe",
+          "file": "platform.spec.ts",
+          "line": 65,
+          "column": 1
+        },
+        {
+          "title": "activation UI grants access and rejects a replay",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3722,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:40:30.628Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "310f5d38cd89ad55ea3f-6741a918626367c84a65",
+          "file": "platform.spec.ts",
+          "line": 125,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "qr-activation.spec.ts",
+      "file": "qr-activation.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "QR image requires confirmation, preserves movie scope and rejects replay",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9689,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:40:34.396Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "dbce903def2348b0ed6c-4bcfe0fc90fcd75cc3ad",
+          "file": "qr-activation.spec.ts",
+          "line": 33,
+          "column": 1
+        },
+        {
+          "title": "QR distinguishes Authenticator, rejects foreign links and opens real MFA enrollment",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6747,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:40:44.099Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "dbce903def2348b0ed6c-e9b30424f92e4c258e07",
+          "file": "qr-activation.spec.ts",
+          "line": 76,
+          "column": 1
+        },
+        {
+          "title": "Camera permission failure is actionable and image scanning remains available",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3746,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:40:50.862Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "dbce903def2348b0ed6c-fbb85c11e1d38f849848",
+          "file": "qr-activation.spec.ts",
+          "line": 116,
+          "column": 1
+        },
+        {
+          "title": "QR images decode across all eight mask patterns without activating a code",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5324,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "QR mask 0",
+                      "duration": 277
+                    },
+                    {
+                      "title": "QR mask 1",
+                      "duration": 244
+                    },
+                    {
+                      "title": "QR mask 2",
+                      "duration": 242
+                    },
+                    {
+                      "title": "QR mask 3",
+                      "duration": 252
+                    },
+                    {
+                      "title": "QR mask 4",
+                      "duration": 233
+                    },
+                    {
+                      "title": "QR mask 5",
+                      "duration": 224
+                    },
+                    {
+                      "title": "QR mask 6",
+                      "duration": 217
+                    },
+                    {
+                      "title": "QR mask 7",
+                      "duration": 245
+                    }
+                  ],
+                  "startTime": "2026-12-06T03:40:54.621Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "dbce903def2348b0ed6c-ec2618b8f7320e128416",
+          "file": "qr-activation.spec.ts",
+          "line": 136,
+          "column": 1
+        },
+        {
+          "title": "Fake camera starts once, survives rerenders and stops on close including delayed permission",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7609,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T03:40:59.954Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "dbce903def2348b0ed6c-bb62f4535c046e41fed7",
+          "file": "qr-activation.spec.ts",
+          "line": 166,
+          "column": 1
+        }
+      ]
+    },
+    {
       "title": "security-center.spec.ts",
       "file": "security-center.spec.ts",
       "column": 0,
@@ -131,12 +796,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2772,
+                  "duration": 2101,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T09:25:34.299Z",
+                  "startTime": "2026-12-06T03:41:07.621Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -165,12 +830,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 10948,
+                  "duration": 12070,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T09:25:37.181Z",
+                  "startTime": "2026-12-06T03:41:09.730Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -199,12 +864,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 46227,
+                  "duration": 69837,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T09:25:48.151Z",
+                  "startTime": "2026-12-06T03:41:21.810Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -214,7 +879,7 @@
           ],
           "id": "e7c24e6dd6c3e3c0e386-3ee2c9e2d357f3255fc3",
           "file": "security-center.spec.ts",
-          "line": 102,
+          "line": 110,
           "column": 1
         }
       ]
@@ -241,12 +906,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 14063,
+                  "duration": 14443,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T09:26:34.409Z",
+                  "startTime": "2026-12-06T03:42:31.662Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -283,12 +948,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 16804,
+                  "duration": 25529,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T09:26:48.497Z",
+                  "startTime": "2026-12-06T03:42:46.126Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -306,9 +971,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-28T09:25:33.668Z",
-    "duration": 91822.296,
-    "expected": 5,
+    "startTime": "2026-12-06T03:38:41.887Z",
+    "duration": 270203.843,
+    "expected": 22,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

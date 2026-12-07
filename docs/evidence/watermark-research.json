@@ -3,53 +3,53 @@
   "method": "DCT_PAIR_V1",
   "trials": [
     {
-      "code": "F4EC2036",
-      "ssim": 0.9463591117585173,
+      "code": "52F9C322",
+      "ssim": 0.9466097469697047,
       "valid": true,
       "attack": "original",
       "domain": "owner",
-      "psnrDb": 39.34971519046064,
+      "psnrDb": 39.39118574653727,
       "identified": true,
-      "meanMargin": 27.04375839233398,
+      "meanMargin": 27.12815856933594,
       "bitAccuracy": 1
     },
     {
-      "code": "F4EC2036",
-      "ssim": 0.7182166436549359,
+      "code": "52F9C322",
+      "ssim": 0.7182914881126661,
       "valid": true,
       "attack": "jpeg_q50",
       "domain": "owner",
-      "psnrDb": 28.29249592311008,
+      "psnrDb": 28.29561251327845,
       "identified": true,
-      "meanMargin": 26.00958251953125,
+      "meanMargin": 26.11877059936523,
       "bitAccuracy": 1
     },
     {
-      "code": "F4EC2036",
-      "ssim": 0.7516517567675076,
+      "code": "52F9C322",
+      "ssim": 0.7517944049433066,
       "valid": true,
       "attack": "resize_50",
       "domain": "owner",
-      "psnrDb": 29.06522417168098,
+      "psnrDb": 29.06735895102454,
       "identified": true,
-      "meanMargin": 11.76301097869873,
+      "meanMargin": 11.97985076904297,
       "bitAccuracy": 1
     },
     {
       "code": null,
-      "ssim": 0.5400047630942065,
+      "ssim": 0.5401009333442629,
       "valid": false,
       "attack": "crop_10_percent",
       "domain": null,
-      "psnrDb": 17.52388371032652,
+      "psnrDb": 17.52378889230837,
       "identified": false,
-      "meanMargin": 1.120677709579468,
-      "bitAccuracy": 0.578125
+      "meanMargin": 1.179605841636658,
+      "bitAccuracy": 0.46875
     }
   ],
   "baseline": {
-    "ssim": 0.9463591117585173,
-    "psnrDb": 39.34971519046064
+    "ssim": 0.9466097469697047,
+    "psnrDb": 39.39118574653727
   },
   "strength": 32,
   "limitations": "One synthetic image, public placement, not robust to arbitrary crop/rotation/collusion. CRC is error detection, not authentication.",

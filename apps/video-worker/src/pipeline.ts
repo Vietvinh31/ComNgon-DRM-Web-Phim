@@ -81,9 +81,96 @@ export async function processVideo(jobId: string) {
     if (
       !video ||
       !Number.isFinite(Number(info.format.duration)) ||
-      Number(info.format.duration) > 21600
+      Number(info.format.duration) > 21600 ||
+      Number(info.format.duration) <= 0
     )
       throw new Error('INVALID_VIDEO');
+    // Only this bounded, silent promotional derivative may be served publicly.
+    // The full source and encrypted movie remain in the private storage flow.
+    const previewDuration = Math.min(8, Number(info.format.duration));
+    const previewStart = Math.min(
+      5,
+      Math.max(0, (Number(info.format.duration) - previewDuration) / 4),
+    );
+    await run(ffmpeg, [
+      '-y',
+      '-v',
+      'error',
+      '-ss',
+      String(previewStart),
+      '-i',
+      source,
+      '-t',
+      String(previewDuration),
+      '-map',
+      '0:v:0',
+      '-an',
+      '-sn',
+      '-dn',
+      '-vf',
+      'scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=24',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'fast',
+      '-pix_fmt',
+      'yuv420p',
+      '-b:v',
+      '900k',
+      '-maxrate',
+      '1200k',
+      '-bufsize',
+      '2400k',
+      '-map_metadata',
+      '-1',
+      '-movflags',
+      '+faststart',
+      join(work, 'preview.mp4'),
+    ]);
+    for (const [name, filter] of [
+      ['backdrop.jpg', 'scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720'],
+      ['poster.jpg', 'scale=480:720:force_original_aspect_ratio=increase,crop=480:720'],
+    ]) {
+      await run(ffmpeg, [
+        '-y',
+        '-v',
+        'error',
+        '-ss',
+        String(previewStart),
+        '-i',
+        source,
+        '-map',
+        '0:v:0',
+        '-frames:v',
+        '1',
+        '-vf',
+        filter,
+        '-q:v',
+        '3',
+        '-update',
+        '1',
+        join(work, name),
+      ]);
+    }
+    const promoInfo = JSON.parse(
+      await run(ffprobe, [
+        '-v',
+        'error',
+        '-show_streams',
+        '-show_format',
+        '-of',
+        'json',
+        join(work, 'preview.mp4'),
+      ]),
+    );
+    const actualPreviewDuration = Number(promoInfo.format.duration);
+    if (
+      !Number.isFinite(actualPreviewDuration) ||
+      actualPreviewDuration <= 0 ||
+      actualPreviewDuration > 8 ||
+      promoInfo.streams.some((stream: any) => stream.codec_type !== 'video')
+    )
+      throw new Error('INVALID_PUBLIC_PREVIEW');
     const heights = [480, 720].filter((h) => h <= video.height);
     if (!heights.length) heights.push(Math.floor(video.height / 2) * 2);
     const tracks: string[] = [];
@@ -149,23 +236,30 @@ export async function processVideo(jobId: string) {
         'in=audio.mp4,stream=audio,init_segment=audio_init.mp4,segment_template=audio_$Number$.m4s,drm_label=CONTENT',
       );
     }
+    const protectedVideo = job.asset.drmEnabled;
     const kid = randomBytes(16).toString('hex'),
       key = randomBytes(16).toString('hex');
     await db.videoProcessingJob.update({
       where: { id: jobId },
-      data: { status: 'ENCRYPTING', progress: 65 },
+      data: { status: protectedVideo ? 'ENCRYPTING' : 'PACKAGING', progress: 65 },
     });
     await run(
       packager,
       [
-        ...tracks,
-        '--enable_raw_key_encryption',
-        '--keys',
-        `label=CONTENT:key_id=${kid}:key=${key}`,
-        '--protection_scheme',
-        'cenc',
-        '--clear_lead',
-        '0',
+        ...tracks.map((track) =>
+          protectedVideo ? track : track.replace(',drm_label=CONTENT', ''),
+        ),
+        ...(protectedVideo
+          ? [
+              '--enable_raw_key_encryption',
+              '--keys',
+              `label=CONTENT:key_id=${kid}:key=${key}`,
+              '--protection_scheme',
+              'cenc',
+              '--clear_lead',
+              '0',
+            ]
+          : []),
         '--segment_duration',
         '4',
         '--generate_static_live_mpd',
@@ -175,22 +269,41 @@ export async function processVideo(jobId: string) {
       work,
     );
     const manifest = await readFile(join(work, 'manifest.mpd'), 'utf8');
-    if (
-      !manifest.includes('ContentProtection') ||
-      !manifest.includes('cenc') ||
-      manifest.includes(key)
-    )
-      throw new Error('MANIFEST_VALIDATION_FAILED');
-    // A real decrypt/decode check catches corrupt encrypted output before READY.
-    const init = await readFile(join(work, `v${heights[0]}_init.mp4`));
-    const segment = await readFile(join(work, `v${heights[0]}_1.m4s`));
-    await writeFile(join(work, 'encrypted-check.mp4'), Buffer.concat([init, segment]));
-    let refusedWithoutKey = false;
-    try {
+    if (protectedVideo) {
+      if (
+        !manifest.includes('ContentProtection') ||
+        !manifest.includes('cenc') ||
+        manifest.includes(key)
+      )
+        throw new Error('MANIFEST_VALIDATION_FAILED');
+      // A real decrypt/decode check catches corrupt encrypted output before READY.
+      const init = await readFile(join(work, `v${heights[0]}_init.mp4`));
+      const segment = await readFile(join(work, `v${heights[0]}_1.m4s`));
+      await writeFile(join(work, 'encrypted-check.mp4'), Buffer.concat([init, segment]));
+      let refusedWithoutKey = false;
+      try {
+        await run(ffmpeg, [
+          '-v',
+          'error',
+          '-xerror',
+          '-i',
+          join(work, 'encrypted-check.mp4'),
+          '-frames:v',
+          '1',
+          '-f',
+          'null',
+          '-',
+        ]);
+      } catch {
+        refusedWithoutKey = true;
+      }
+      if (!refusedWithoutKey) throw new Error('CLEAR_LEAD_DETECTED');
       await run(ffmpeg, [
         '-v',
         'error',
         '-xerror',
+        '-decryption_key',
+        key,
         '-i',
         join(work, 'encrypted-check.mp4'),
         '-frames:v',
@@ -199,29 +312,34 @@ export async function processVideo(jobId: string) {
         'null',
         '-',
       ]);
-    } catch {
-      refusedWithoutKey = true;
+    } else {
+      if (manifest.includes('ContentProtection') || manifest.includes('cenc:default_KID'))
+        throw new Error('UNEXPECTED_ENCRYPTION');
+      await writeFile(
+        join(work, 'clear-check.mp4'),
+        Buffer.concat([
+          await readFile(join(work, `v${heights[0]}_init.mp4`)),
+          await readFile(join(work, `v${heights[0]}_1.m4s`)),
+        ]),
+      );
+      await run(ffmpeg, [
+        '-v',
+        'error',
+        '-xerror',
+        '-i',
+        join(work, 'clear-check.mp4'),
+        '-frames:v',
+        '1',
+        '-f',
+        'null',
+        '-',
+      ]);
     }
-    if (!refusedWithoutKey) throw new Error('CLEAR_LEAD_DETECTED');
-    await run(ffmpeg, [
-      '-v',
-      'error',
-      '-xerror',
-      '-decryption_key',
-      key,
-      '-i',
-      join(work, 'encrypted-check.mp4'),
-      '-frames:v',
-      '1',
-      '-f',
-      'null',
-      '-',
-    ]);
     await db.videoProcessingJob.update({
       where: { id: jobId },
       data: { status: 'PACKAGING', progress: 85 },
     });
-    const prefix = `encrypted/${job.assetId}`;
+    const prefix = `${protectedVideo ? 'encrypted' : 'clear'}/${job.assetId}`;
     let bytes = 0;
     for (const file of await readdir(work)) {
       if (file === 'manifest.mpd' || file.endsWith('.m4s') || file.endsWith('_init.mp4')) {
@@ -234,12 +352,23 @@ export async function processVideo(jobId: string) {
         );
       }
     }
+    const promoPrefix = `previews/${job.assetId}`;
+    for (const file of ['preview.mp4', 'backdrop.jpg', 'poster.jpg']) {
+      const data = await readFile(join(work, file));
+      bytes += data.length;
+      await putObject(
+        `${promoPrefix}/${file}`,
+        data,
+        file.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg',
+      );
+    }
     await db.$transaction(async (tx) => {
-      await tx.drmKey.upsert({
-        where: { assetId: job.assetId },
-        create: { assetId: job.assetId, kid, encryptedKey: seal(key) },
-        update: { kid, encryptedKey: seal(key), version: { increment: 1 } },
-      });
+      if (protectedVideo)
+        await tx.drmKey.upsert({
+          where: { assetId: job.assetId },
+          create: { assetId: job.assetId, kid, encryptedKey: seal(key) },
+          update: { kid, encryptedKey: seal(key), version: { increment: 1 } },
+        });
       await tx.videoAsset.update({
         where: { id: job.assetId },
         data: {
@@ -247,6 +376,11 @@ export async function processVideo(jobId: string) {
           duration: Number(info.format.duration),
           mediaPrefix: prefix,
           bytes: BigInt(bytes),
+          previewPath: `${promoPrefix}/preview.mp4`,
+          previewImagePath: `${promoPrefix}/backdrop.jpg`,
+          posterPath: `${promoPrefix}/poster.jpg`,
+          previewDuration: actualPreviewDuration,
+          previewCreatedAt: new Date(),
         },
       });
       await tx.videoProcessingJob.update({
@@ -255,9 +389,9 @@ export async function processVideo(jobId: string) {
       });
       await tx.auditLog.create({
         data: {
-          action: 'VIDEO_ENCRYPTED',
+          action: protectedVideo ? 'VIDEO_ENCRYPTED' : 'VIDEO_PACKAGED_CLEAR',
           targetId: job.assetId,
-          detail: `CENC / ${heights.join(',')}p / validation decode OK`,
+          detail: `${protectedVideo ? 'CENC' : 'CLEAR DASH (no DRM)'} / ${heights.join(',')}p / validation decode OK`,
         },
       });
     });

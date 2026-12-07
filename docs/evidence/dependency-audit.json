@@ -1,12 +1,22 @@
 {
-  "executedAt": "2026-11-27T07:57:51.276Z",
-  "scope": "production",
-  "vulnerabilities": {
-    "info": 0,
-    "low": 0,
-    "moderate": 0,
-    "high": 0,
-    "critical": 0,
-    "total": 0
+  "auditReportVersion": 2,
+  "vulnerabilities": {},
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 278,
+      "dev": 462,
+      "optional": 143,
+      "peer": 18,
+      "peerOptional": 0,
+      "total": 793
+    }
   }
 }

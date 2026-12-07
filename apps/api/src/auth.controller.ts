@@ -130,8 +130,8 @@ export class AuthController {
     return {
       user: safeUser(user),
       csrf: session.csrf,
-      mfaRequired: !session.mfaVerified,
-      mfaEnrollmentRequired: user.roleName === 'ADMIN' && !user.totpSecret,
+      mfaRequired: user.roleName !== 'ADMIN' && !session.mfaVerified,
+      mfaEnrollmentRequired: false,
     };
   }
   @Get('me') async me(@Req() req: AuthRequest) {
@@ -139,8 +139,8 @@ export class AuthController {
     return {
       user: safeUser(user),
       csrf: req.loginSession!.csrf,
-      mfaRequired: !req.loginSession!.mfaVerified,
-      mfaEnrollmentRequired: user.roleName === 'ADMIN' && !user.totpSecret,
+      mfaRequired: user.roleName !== 'ADMIN' && !req.loginSession!.mfaVerified,
+      mfaEnrollmentRequired: false,
     };
   }
   @Get('mfa/setup') async setupMfa(@Req() req: AuthRequest) {

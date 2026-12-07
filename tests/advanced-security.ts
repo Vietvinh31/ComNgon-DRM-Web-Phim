@@ -69,6 +69,7 @@ async function main() {
     assert.ok(identity.devices.some((d: any) => d.user.id === user.id));
   });
   await test('Runtime concurrency policy rejects excess streams', async () => {
+    const previous = await db.securityPolicy.findUniqueOrThrow({ where: { id: 'default' } });
     await admin.ok('/admin/security/policy', { maxPlaybackSessions: 1, watermarkOpacity: 0.45 });
     try {
       const p = await a.ok('/playback', { episodeId: episode.id });
@@ -76,7 +77,10 @@ async function main() {
       assert.equal((await a.request('/playback', { episodeId: episode.id })).status, 403);
       await a.ok('/playback/' + p.id + '/close', {});
     } finally {
-      await admin.ok('/admin/security/policy', { maxPlaybackSessions: 2, watermarkOpacity: 0.5 });
+      await admin.ok('/admin/security/policy', {
+        maxPlaybackSessions: previous.maxPlaybackSessions,
+        watermarkOpacity: previous.watermarkOpacity,
+      });
     }
   });
   await test('Media anti-hotlink rejects cross-site fetch metadata', async () => {

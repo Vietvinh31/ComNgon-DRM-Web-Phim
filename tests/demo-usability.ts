@@ -16,18 +16,15 @@ async function check(name: string, run: () => Promise<void>) {
 async function main() {
   const admin = await adminClient();
   const user = new Client();
-  await check('Local user1 and admin aliases accept the requested password', async () => {
-    assert.equal(
-      (await user.ok('/auth/login', { email: 'user1', password: '123456' })).user.role,
-      'USER',
-    );
-    const pending = new Client('http://localhost:3001');
-    const login = await pending.ok('/auth/login', { email: 'admin', password: '123456' });
-    assert.equal(login.mfaRequired, true);
-    assert.equal((await pending.request('/admin/dashboard')).status, 403);
-    assert.equal((await pending.request('/auth/mfa/setup')).status, 400);
-    await pending.ok('/auth/logout', {});
-  });
+  await check(
+    'Isolated viewer can log in without depending on owner credentials or entitlements',
+    async () => {
+      const email = randomUUID() + '@example.test';
+      const password = randomUUID();
+      await user.ok('/auth/register', { email, password, name: 'Demo verification viewer' });
+      assert.equal((await user.ok('/auth/login', { email, password })).user.role, 'USER');
+    },
+  );
   await check('Public registration still rejects six-character passwords', async () => {
     assert.equal(
       (
@@ -50,34 +47,30 @@ async function main() {
       totpPendingSecret: seal(secret),
     },
   });
-  await check(
-    'QR requires a password session; pending admin remains denied until OTP confirmation',
-    async () => {
+  await check('Admin with pending or enrolled Authenticator logs in without OTP', async () => {
+    for (const enrolled of [false, true]) {
+      if (enrolled)
+        await db.user.update({
+          where: { id: fixture.id },
+          data: { totpSecret: seal(secret), totpPendingSecret: null },
+        });
+      const client = new Client('http://localhost:3001');
       assert.equal(
-        (await new Client('http://localhost:3001').request('/auth/mfa/setup')).status,
+        (await client.request('/auth/login', { email: fixture.email, password: 'wrong' })).status,
         401,
       );
-      const pending = new Client('http://localhost:3001');
-      const login = await pending.ok('/auth/login', {
+      const login = await client.ok('/auth/login', {
         email: fixture.email,
         password: 'Fixture-password-2026',
       });
-      assert.equal(login.mfaEnrollmentRequired, true);
-      const qr = await pending.ok('/auth/mfa/setup');
-      assert.match(qr.qr, /^data:image\/png;base64,/);
-      assert.equal(JSON.stringify(qr).includes(secret), false);
-      assert.equal((await pending.request('/admin/dashboard')).status, 403);
-      assert.equal((await pending.request('/auth/mfa', { code: 'nototp' })).status, 400);
-      await pending.ok('/auth/mfa', { code: authenticator.generate(secret) });
-      assert.equal((await pending.request('/admin/dashboard')).status, 200);
-      assert.equal((await pending.request('/auth/mfa/setup')).status, 400);
-      assert.equal(
-        (await pending.request('/auth/mfa', { code: authenticator.generate(secret) })).status,
-        401,
-      );
-      await pending.ok('/auth/logout', {});
-    },
-  );
+      assert.equal(login.mfaRequired, false);
+      assert.equal(login.mfaEnrollmentRequired, false);
+      assert.equal((await client.ok('/auth/me')).mfaRequired, false);
+      assert.equal((await client.request('/admin/dashboard')).status, 200);
+      await client.ok('/auth/logout', {});
+      assert.equal((await client.request('/admin/dashboard')).status, 401);
+    }
+  });
   const movies = await admin.ok('/admin/movies');
   const movie = movies.find((m: any) => m.slug === 'chuyen-tau-cuoi');
   const other = movies.find((m: any) => m.slug === 'hen-ngay-nang');

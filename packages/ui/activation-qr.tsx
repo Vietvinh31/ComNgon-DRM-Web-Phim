@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { Html5Qrcode } from 'html5-qrcode';
 import { Button } from './button';
 import { Localized } from './i18n';
+import { decodeQRImage } from './decode-qr-image';
 
 function activationCode(value: string) {
   if (value.startsWith('otpauth:'))
@@ -134,8 +135,10 @@ export function ActivationQR({
           {
             fps: 8,
             qrbox: (w, h) => ({
-              width: Math.min(220, w * 0.7, h * 0.7),
-              height: Math.min(220, w * 0.7, h * 0.7),
+              // The permission prompt may resolve after the modal is detached.
+              // Keep the decoder's minimum valid until release() stops it.
+              width: Math.max(50, Math.min(220, w * 0.7, h * 0.7)),
+              height: Math.max(50, Math.min(220, w * 0.7, h * 0.7)),
             }),
           },
           receive,
@@ -171,11 +174,10 @@ export function ActivationQR({
       )
         throw new Error('Chọn ảnh PNG, JPEG hoặc WebP, tối đa 5 MB.');
       await release();
-      const instance = await reader();
-      if (!instance) return;
+      if (disposed.current) return;
       let value: string;
       try {
-        value = await instance.scanFile(file, false);
+        value = await decodeQRImage(file);
       } catch {
         throw new Error('Không tìm thấy QR trong ảnh. Chọn ảnh rõ nét có đủ bốn góc mã.');
       }

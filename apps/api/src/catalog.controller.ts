@@ -1,7 +1,19 @@
-import { Body, Controller, Get, Param, Post, Query, Req, NotFoundException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  Req,
+  Res,
+  NotFoundException,
+} from '@nestjs/common';
+import { Response } from 'express';
 import { z } from 'zod';
 import { db } from '../../../packages/database/client';
 import { accessState } from '../../../packages/config/security';
+import { getObject } from '../../../packages/config/storage';
 import { authenticate, AuthRequest, optionalAuth, parse } from './context';
 const include = {
   genres: { include: { genre: true } },
@@ -12,7 +24,20 @@ const include = {
       number: true,
       seasonId: true,
       published: true,
-      asset: { select: { duration: true, status: true } },
+      asset: {
+        select: {
+          id: true,
+          duration: true,
+          status: true,
+          verifiedAt: true,
+          createdAt: true,
+          previewPath: true,
+          previewImagePath: true,
+          posterPath: true,
+          previewDuration: true,
+          previewCreatedAt: true,
+        },
+      },
     },
   },
   seasons: true,
@@ -39,11 +64,43 @@ async function decorate(movies: any[], userId?: string) {
     : [[], [], []];
   return movies.map((m) => {
     const e = rights.find((e) => e.movieId === m.id);
+    const preview = m.episodes
+      .filter(
+        (ep: any) =>
+          ep.published &&
+          ep.asset?.status === 'READY' &&
+          ep.asset.verifiedAt &&
+          ep.asset.previewPath &&
+          ep.asset.previewImagePath &&
+          ep.asset.posterPath &&
+          ep.asset.previewDuration > 0 &&
+          ep.asset.previewDuration <= 8,
+      )
+      .map((ep: any) => ep.asset)
+      .sort((a: any, b: any) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+    const previewUrl = preview ? `/api/v1/catalog-media/${preview.id}` : null;
     return {
       ...m,
+      poster: previewUrl && m.poster.startsWith('/art/') ? `${previewUrl}/poster.jpg` : m.poster,
+      backdrop:
+        previewUrl && m.backdrop.startsWith('/art/') ? `${previewUrl}/backdrop.jpg` : m.backdrop,
+      heroPreview: preview
+        ? {
+            url: `${previewUrl}/preview.mp4`,
+            image: `${previewUrl}/backdrop.jpg`,
+            duration: preview.previewDuration,
+            uploadedAt: preview.createdAt,
+            generatedAt: preview.previewCreatedAt,
+          }
+        : null,
       viewCount: views.get(m.id) || 0,
       genres: m.genres.map((g: any) => g.genre.name),
-      episodes: m.episodes.filter((e: any) => e.published),
+      episodes: m.episodes
+        .filter((e: any) => e.published)
+        .map((ep: any) => ({
+          ...ep,
+          asset: ep.asset ? { duration: ep.asset.duration, status: ep.asset.status } : null,
+        })),
       access: accessState(e || null, requests.find((r) => r.movieId === m.id)?.status),
       expiresAt: e?.expiresAt,
       favorite: favorites.some((f) => f.movieId === m.id),
@@ -52,6 +109,102 @@ async function decorate(movies: any[], userId?: string) {
 }
 @Controller()
 export class CatalogController {
+  @Get('home/featured') async featured(@Req() req: AuthRequest) {
+    const user = await optionalAuth(req);
+    // Query upload dates directly, so a new film is not buried behind 100 featured items.
+    const recent = await db.videoAsset.findMany({
+      where: {
+        status: 'READY',
+        verifiedAt: { not: null },
+        previewPath: { not: null },
+        previewDuration: { gt: 0, lte: 8 },
+        episode: { published: true, movie: { published: true, deletedAt: null } },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      distinct: ['episodeId'],
+      take: 100,
+      select: { episode: { select: { movieId: true } } },
+    });
+    const ids = [...new Set(recent.map((asset) => asset.episode.movieId))].slice(0, 6);
+    const latest = ids.length
+      ? await db.movie.findMany({
+          where: { id: { in: ids }, published: true, deletedAt: null },
+          include,
+        })
+      : [];
+    latest.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+    const fallback = await db.movie.findMany({
+      where: { published: true, deletedAt: null, id: { notIn: ids } },
+      include,
+      orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }],
+      take: 6 - latest.length,
+    });
+    return decorate([...latest, ...fallback], user?.id);
+  }
+  @Get('catalog-media/:id/:file') async promotionalMedia(
+    @Param('id') id: string,
+    @Param('file') file: string,
+    @Req() req: AuthRequest,
+    @Res() res: Response,
+  ) {
+    if (
+      !/^[0-9a-f-]{36}$/i.test(id) ||
+      !['preview.mp4', 'backdrop.jpg', 'poster.jpg'].includes(file)
+    )
+      throw new NotFoundException();
+    const asset = await db.videoAsset.findFirst({
+      where: {
+        id,
+        status: 'READY',
+        verifiedAt: { not: null },
+        previewDuration: { gt: 0, lte: 8 },
+        episode: { published: true, movie: { published: true, deletedAt: null } },
+      },
+      select: { previewPath: true, previewImagePath: true, posterPath: true },
+    });
+    const key =
+      asset &&
+      (file === 'preview.mp4'
+        ? asset.previewPath
+        : file === 'backdrop.jpg'
+          ? asset.previewImagePath
+          : asset.posterPath);
+    // A closed mapping prevents this public route from ever serving sources or encrypted assets.
+    if (!key || key !== `previews/${id}/${file}`) throw new NotFoundException();
+    const data = await getObject(key).catch(() => {
+      throw new NotFoundException();
+    });
+    res.set({
+      'Content-Type': file.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg',
+      'Cache-Control': 'no-store',
+      'Accept-Ranges': 'bytes',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    if (req.headers.range) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+      const start = match?.[1] ? Number(match[1]) : Math.max(0, data.length - Number(match?.[2]));
+      const end =
+        match?.[1] && match[2] ? Math.min(Number(match[2]), data.length - 1) : data.length - 1;
+      if (
+        !match ||
+        (!match[1] && !match[2]) ||
+        !Number.isSafeInteger(start) ||
+        !Number.isSafeInteger(end) ||
+        start < 0 ||
+        start >= data.length ||
+        end < start
+      ) {
+        res.status(416).set('Content-Range', `bytes */${data.length}`).end();
+        return;
+      }
+      res
+        .status(206)
+        .set('Content-Range', `bytes ${start}-${end}/${data.length}`)
+        .send(data.subarray(start, end + 1));
+      return;
+    }
+    res.send(data);
+  }
   @Get('health') async health() {
     await db.$queryRaw`SELECT 1`;
     return { status: 'ok', service: 'ComNgon API' };

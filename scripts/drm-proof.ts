@@ -1,101 +1,32 @@
 import 'dotenv/config';
-import { mkdir, writeFile, rm } from 'node:fs/promises';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { db } from '../packages/database/client';
-import { getObject } from '../packages/config/storage';
-import { unseal } from '../packages/config/security';
-import { run } from '../apps/video-worker/src/pipeline';
+import { proveDrm } from '../apps/api/src/drm-proof';
+
 async function main() {
+  // Use the same real decoder checks as Admin, without inferred tool versions.
+  const temp = resolve('.runtime/tmp');
+  await mkdir(temp, { recursive: true });
+  process.env.TEMP = process.env.TMP = process.env.TMPDIR = temp;
   const asset = await db.videoAsset.findFirstOrThrow({
-    where: { status: 'READY' },
-    include: { key: true },
+    where: {
+      status: 'READY',
+      duration: { gt: 0, lte: 30 },
+      episode: { movie: { demo: true, deletedAt: null } },
+    },
+    orderBy: { createdAt: 'desc' },
+    select: { episodeId: true },
   });
-  const dir = join(tmpdir(), 'comngon-drm-proof');
-  await mkdir(dir, { recursive: true });
-  const path = join(dir, 'encrypted.mp4');
-  const init = await getObject(asset.mediaPrefix + '/v480_init.mp4');
-  const segment = await getObject(asset.mediaPrefix + '/v480_1.m4s');
-  await writeFile(path, Buffer.concat([init, segment]));
-  const ffmpeg = process.env.FFMPEG_PATH || 'ffmpeg';
-  try {
-    let noKeyRejected = false,
-      wrongKeyRejected = false;
-    try {
-      await run(ffmpeg, [
-        '-v',
-        'error',
-        '-xerror',
-        '-i',
-        path,
-        '-frames:v',
-        '1',
-        '-f',
-        'null',
-        '-',
-      ]);
-    } catch {
-      noKeyRejected = true;
-    }
-    try {
-      await run(ffmpeg, [
-        '-v',
-        'error',
-        '-xerror',
-        '-decryption_key',
-        '00000000000000000000000000000000',
-        '-i',
-        path,
-        '-frames:v',
-        '1',
-        '-f',
-        'null',
-        '-',
-      ]);
-    } catch {
-      wrongKeyRejected = true;
-    }
-    await run(ffmpeg, [
-      '-v',
-      'error',
-      '-xerror',
-      '-decryption_key',
-      unseal(asset.key!.encryptedKey),
-      '-i',
-      path,
-      '-frames:v',
-      '1',
-      '-f',
-      'null',
-      '-',
-    ]);
-    if (!noKeyRejected || !wrongKeyRejected)
-      throw new Error(
-        'Encryption negative check failed: noKey=' +
-          noKeyRejected +
-          ', wrongKey=' +
-          wrongKeyRejected,
-      );
-    await mkdir('docs/evidence', { recursive: true });
-    await writeFile(
-      'docs/evidence/drm-proof.json',
-      JSON.stringify(
-        {
-          executedAt: new Date(),
-          cipher: 'AES-128 CENC',
-          packager: 'Shaka Packager 3.9.3',
-          noKeyRejected,
-          wrongKeyRejected,
-          correctKeyDecoded: true,
-          resolutions: [480, 720],
-        },
-        null,
-        2,
-      ),
-    );
-    console.log('DRM proof PASS: no key rejected; wrong key rejected; correct key decoded.');
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  const proof = await proveDrm(asset.episodeId);
+  if (!proof.passed) throw new Error('DRM proof failed. Inspect the selected demo asset.');
+  await mkdir('docs/evidence', { recursive: true });
+  await writeFile('docs/evidence/drm-proof.json', JSON.stringify(proof, null, 2));
+  console.log('DRM proof PASS: no key rejected; wrong key rejected; correct key decoded.');
 }
-main().finally(() => db.$disconnect());
+main()
+  .catch(() => {
+    console.error('DRM proof failed; check the demo asset, storage and FFmpeg configuration.');
+    process.exitCode = 1;
+  })
+  .finally(() => db.$disconnect());

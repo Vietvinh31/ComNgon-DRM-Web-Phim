@@ -5,8 +5,9 @@ import { Module, HttpException } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import { rateLimit } from 'express-rate-limit';
+import { socketRateLimit as rateLimit } from './rate-limit';
 import express from 'express';
+import { ArtworkController } from './artwork.controller';
 import { AuthController } from './auth.controller';
 import { CatalogController } from './catalog.controller';
 import { AccessController } from './access.controller';
@@ -18,6 +19,7 @@ import { authenticate, AuthRequest } from './context';
 import { initStorage } from '../../../packages/config/storage';
 @Module({
   controllers: [
+    ArtworkController,
     AuthController,
     CatalogController,
     AccessController,

@@ -1,16 +1,16 @@
 {
   "fps": 24,
-  "ssim": 0.9717681477318597,
+  "ssim": 0.9716627952923017,
   "frames": 288,
-  "psnrDb": 42.65949752388613,
+  "psnrDb": 42.63278650585296,
   "trials": [
     {
-      "code": "42A648A0",
+      "code": "440F21CA",
       "valid": true,
       "attack": "h264_crf20_480p",
       "domain": "recipient",
       "identified": true,
-      "meanMargin": 6.855252265930176,
+      "meanMargin": 6.89490795135498,
       "sampledFrames": 16
     },
     {
@@ -19,7 +19,7 @@
       "attack": "recompress_crf32",
       "domain": null,
       "identified": false,
-      "meanMargin": 0.4900248646736145,
+      "meanMargin": 0.5137688517570496,
       "sampledFrames": 16
     },
     {
@@ -28,7 +28,7 @@
       "attack": "resize_360p",
       "domain": null,
       "identified": false,
-      "meanMargin": 0.2138096988201141,
+      "meanMargin": 0.1846698522567749,
       "sampledFrames": 16
     },
     {
@@ -37,7 +37,7 @@
       "attack": "crop_10_percent",
       "domain": null,
       "identified": false,
-      "meanMargin": 0.2375466227531433,
+      "meanMargin": 0.2363190948963165,
       "sampledFrames": 16
     }
   ],

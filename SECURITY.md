@@ -1,10 +1,12 @@
 # Mô hình bảo mật và giới hạn
 
-**Bản demo cục bộ (28/11/2026):** chủ máy yêu cầu `user1 / 123456` và `admin / 123456`. Alias chỉ hoạt động khi `DEMO_SIMPLE_LOGIN=true`; API không khởi động ở production khi bật cờ này. Đăng ký mới vẫn yêu cầu mật khẩu 10 ký tự. Trước production phải đổi mật khẩu seed và tắt cờ. MFA Admin vẫn bắt buộc; QR chỉ được trả cho phiên đã qua mật khẩu và tài khoản chưa hoàn tất thiết lập MFA. Sau xác nhận không thể lấy lại QR bằng phiên mật khẩu đơn thuần.
+**Bản demo cục bộ (28/11/2026):** chủ máy yêu cầu `user1 / 123456` và `admin / 123456`. Alias chỉ hoạt động khi `DEMO_SIMPLE_LOGIN=true`; API không khởi động ở production khi bật cờ này. Đăng ký mới vẫn yêu cầu mật khẩu 10 ký tự. Trước production phải đổi mật khẩu seed và tắt cờ. Theo yêu cầu ngày 07/12/2026, Admin đăng nhập bằng mật khẩu, không bắt buộc Google Authenticator kể cả tài khoản đã đăng ký. Không đánh dấu giả phiên Admin là đã xác thực TOTP. MFA của User đã bật vẫn bắt buộc; chính sách nâng vai trò tài khoản vẫn giữ nguyên.
 
-User dùng cookie `cn_session`, Admin dùng `cn_admin_session`. Proxy của từng Next app gắn định danh cổng trên request API; Nest vẫn kiểm tra vai trò, MFA và phiên cho từng yêu cầu. `ADMIN_ORIGIN` dùng cho API client truy cập trực tiếp, không thay thế quyền quản trị. Bộ lọc log che cả hai loại cookie. Xem [hướng dẫn kiểm chứng DRM](docs/security/DRM_DEMO.md).
+User dùng cookie `cn_session`, Admin dùng `cn_admin_session`. Proxy của từng Next app gắn định danh cổng trên request API; Nest vẫn kiểm tra vai trò và hiệu lực phiên cho từng yêu cầu; MFA áp dụng cho User đã bật. `ADMIN_ORIGIN` dùng cho API client truy cập trực tiếp, không thay thế quyền quản trị. Bộ lọc log che cả hai loại cookie. Xem [hướng dẫn kiểm chứng DRM](docs/security/DRM_DEMO.md).
 
 ## Tài sản cần bảo vệ
+
+**Giới hạn tốc độ local:** bộ giới hạn dùng IP kết nối trực tiếp (`socket.remoteAddress`, có gom nhóm IPv6), không dùng `X-Forwarded-For`/`Forwarded` do client gửi để chọn bộ đếm. Người dùng đi qua cùng Next proxy dùng chung bộ đếm. Cấu hình này dành cho máy demo; triển khai nhiều người dùng cần thiết kế và kiểm thử chuỗi proxy tin cậy cùng kho rate limit dùng chung, không bật `trust proxy=true` tùy ý. Kiểm thử đơn vị xác nhận giả mạo header không đổi bộ đếm.
 
 Activation QR chỉ chấp nhận mã ComNgon đúng định dạng hoặc URL `/activate` cùng origin; không điều hướng đến URL tùy ý. QR `otpauth:` được nhận diện là MFA và bị từ chối tại bộ kích hoạt. Scan không redeem tự động; xác nhận mới gọi transaction cấp quyền và tiêu thụ lượt. Khi quét từ trang phim, `movieId` tiếp tục được kiểm tra trên server. File QR chỉ được đọc tại trình duyệt, tối đa 5 MB, PNG/JPEG/WebP. TOTP không thay thế entitlement hoặc chứng từ thanh toán.
 
@@ -79,3 +81,7 @@ Các danh sách Security Center bị giới hạn server (100/200/500 tùy loạ
 - [Shaka Player DRM configuration](https://shaka-project.github.io/shaka-player/docs/api/tutorial-drm-config.html).
 - [NestJS file upload](https://docs.nestjs.com/techniques/file-upload).
 - [BullMQ workers](https://docs.bullmq.io/guide/workers).
+
+## Chế độ video không DRM (07/12/2026)
+
+Movie.drmEnabled là lựa chọn khi tạo phim; VideoAsset chụp lại lựa chọn tại upload trong transaction Serializable. Cấm thay đổi chế độ phim khi đã có asset, tránh gắn nhãn sai. Asset cũ mặc định true. Chế độ false đóng gói DASH rõ, không tạo DrmKey, từ chối endpoint license, không tạo fingerprint DRM. Media của cả hai chế độ vẫn qua xác thực account/session/entitlement và token media; không công khai video gốc. Video rõ có thể giải mã độc lập nếu người có quyền đã lấy được segment: không mô tả nó là mã hóa hoặc DRM. Quyền truy cập không thay thế mã hóa.

@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-11-27T18:33:08.964Z",
+  "executedAt": "2026-12-06T03:38:25.639Z",
   "tests": [
     {
       "name": "SQL metacharacters in catalog search are treated as literal input",

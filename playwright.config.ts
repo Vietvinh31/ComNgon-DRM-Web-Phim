@@ -2,6 +2,9 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 90000,
+  // Local Next dev can compile the API proxy on its first request after a build.
+  // Give observable UI state time to settle without retrying failed tests.
+  expect: { timeout: 15000 },
   workers: 1,
   fullyParallel: false,
   retries: 0,

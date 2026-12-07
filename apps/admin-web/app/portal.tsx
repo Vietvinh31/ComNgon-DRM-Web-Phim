@@ -1,5 +1,7 @@
 'use client';
 import { Localized, LanguageToggle } from '../../../packages/ui/i18n';
+import { ThemeToggle } from '../../../packages/ui/theme';
+import { MovieForm } from './movie-form';
 import { SecurityCenter } from './security-center';
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -15,7 +17,6 @@ import {
   Users,
   ScrollText,
   Search,
-  Bell,
   ChevronDown,
   ChevronRight,
   Plus,
@@ -37,19 +38,18 @@ import {
   Info,
   ExternalLink,
   LockKeyhole,
-  CalendarDays,
   Film,
 } from 'lucide-react';
 import { Logo } from '../../../packages/ui/brand';
 import { Auth } from '../../../packages/ui/auth';
 import { uploadVideo } from '../../../packages/ui/upload';
-import { DrmProofPanel } from './drm-proof-panel';
+import { DrmCenter } from './drm-center';
 import { Button } from '../../../packages/ui/button';
 import { Modal } from '../../../packages/ui/modal';
 import { Player } from '../../../packages/ui/player';
 import { api, date, labels } from '../../../packages/ui/api';
 const navigation = [
-  ['/', 'Dashboard', LayoutDashboard],
+  ['/', 'Tổng quan', LayoutDashboard],
   ['/movies', 'Quản lý phim', Clapperboard],
   ['/processing', 'Xử lý video', MonitorPlay],
   ['/requests', 'Yêu cầu mở khóa', Mail],
@@ -71,11 +71,18 @@ const routes: Record<string, string> = {
   '/audit': 'audit-logs',
 };
 const actionLabels: Record<string, string> = {
+  RESEARCH_COMPLETED: 'Hoàn tất kiểm thử bảo vệ video',
+  INVESTIGATION_EVIDENCE_UPLOADED: 'Tải bằng chứng truy vết',
+  INVESTIGATION_OPENED: 'Tạo hồ sơ truy vết',
+  FINGERPRINT_REVOKED: 'Thu hồi bản video cá nhân hóa',
+  FINGERPRINT_CREATED: 'Tạo bản video cá nhân hóa',
+  DEVICE_REVOKED: 'Thu hồi thiết bị',
   LOGIN_SUCCESS: 'Đăng nhập thành công',
   LOGIN_DENIED: 'Đăng nhập bị từ chối',
   MFA_SUCCESS: 'Xác thực MFA thành công',
   AUTH_REGISTER: 'Người dùng mới đăng ký',
   VIDEO_UPLOADED: 'Video mới được tải lên',
+  VIDEO_PACKAGED_CLEAR: 'Hoàn tất video không DRM',
   VIDEO_ENCRYPTED: 'Hoàn tất mã hóa video',
   VIDEO_VERIFIED: 'Đã kiểm tra video',
   MOVIE_CREATED: 'Tạo bộ phim mới',
@@ -94,6 +101,7 @@ const actionLabels: Record<string, string> = {
   USER_BLOCKED: 'Khóa tài khoản',
   USER_UNBLOCKED: 'Mở khóa tài khoản',
   SESSIONS_REVOKED: 'Thu hồi phiên đăng nhập',
+  DRM_PROOF: 'Kiểm chứng mã hóa DRM',
 };
 const Badge = ({ value }: { value: string }) => (
   <Localized>
@@ -167,6 +175,7 @@ export function AdminPortal() {
     [busy, setBusy] = useState(false),
     [selected, setSelected] = useState<string[]>([]),
     [days, setDays] = useState(7),
+    [permanentCode, setPermanentCode] = useState(false),
     [mobile, setMobile] = useState(false),
     [profile, setProfile] = useState(false),
     [preview, setPreview] = useState<any>(null),
@@ -175,6 +184,16 @@ export function AdminPortal() {
   useEffect(() => {
     setUploadError('');
   }, [modal?.movie?.id]);
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobile(false);
+        setProfile(false);
+      }
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, []);
   const title = path.startsWith('/security')
     ? 'Security Center'
     : navigation.find((n) => n[0] === path)?.[1] || 'Quản trị';
@@ -375,11 +394,21 @@ export function AdminPortal() {
     <Localized>
       {
         <div className="app-shell admin-shell">
-          <aside className={'sidebar admin-sidebar ' + (mobile ? 'open' : '')}>
+          <aside id="admin-menu" className={'sidebar admin-sidebar ' + (mobile ? 'open' : '')}>
             <Link className="admin-logo" href="/">
               <Logo />
               <span>STUDIO</span>
             </Link>
+            <div className="admin-mobile-menu-header">
+              <span>Menu quản trị</span>
+              <button
+                className="icon-button"
+                aria-label="Đóng menu"
+                onClick={() => setMobile(false)}
+              >
+                <X size={20} />
+              </button>
+            </div>
             <nav>
               {navigation.map(([href, label, Icon]) => (
                 <Link
@@ -406,44 +435,55 @@ export function AdminPortal() {
                   Dung lượng video<b>{((dashboard?.bytes || 0) / 1024 / 1024).toFixed(1)} MB</b>
                 </span>
               </div>
-              <div className="storage-line" />
-              <p>Dữ liệu mã hóa · Kho riêng tư</p>
+
+              <p>Video lưu trong kho riêng tư</p>
             </div>
           </aside>
           {mobile && (
             <button
               className="mobile-shade"
               onClick={() => setMobile(false)}
-              aria-label="Đóng menu"
+              aria-label="Đóng lớp phủ menu"
             />
           )}
           <header className="admin-topbar">
             <LanguageToggle />
+            <ThemeToggle />
             <button
               className="icon-button mobile-toggle"
               aria-label="Mở menu"
+              aria-controls="admin-menu"
+              aria-expanded={mobile}
               onClick={() => setMobile(!mobile)}
             >
               <Menu />
             </button>
-            <div className="search-box">
-              <Search size={20} />
-              <input
-                placeholder="Tìm trong dữ liệu đang hiển thị…"
-                aria-label="Tìm kiếm quản trị"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <kbd>⌕</kbd>
-            </div>
-            <Link href="/requests" className="notification-button" aria-label="Yêu cầu mở khóa">
-              <Bell size={22} />
-              {dashboard?.pending > 0 && <i />}
-            </Link>
+            {[
+              '/movies',
+              '/processing',
+              '/requests',
+              '/codes',
+              '/entitlements',
+              '/users',
+              '/audit',
+            ].includes(path) ? (
+              <div className="search-box">
+                <Search size={20} />
+                <input
+                  placeholder="Tìm trong dữ liệu đang hiển thị…"
+                  aria-label="Tìm kiếm quản trị"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+            ) : (
+              <span className="admin-context-label">Không gian quản trị</span>
+            )}
             <button className="profile-button" onClick={() => setProfile(!profile)}>
               <span className="avatar admin-avatar">A</span>
               <span>
-                Quản trị viên<small>Admin · MFA verified</small>
+                {user.name || 'Quản trị viên'}
+                <small>Quản trị viên</small>
               </span>
               <ChevronDown size={17} />
             </button>
@@ -471,10 +511,7 @@ export function AdminPortal() {
                 <div className="breadcrumb">
                   ComNgon Studio <ChevronRight size={13} /> {title}
                 </div>
-                <h1>
-                  {path === '/' ? 'Chào mừng, Quản trị viên' : title}
-                  {path === '/' && <span className="hello-spark">✦</span>}
-                </h1>
+                <h1>{path === '/' ? 'Tổng quan' : title}</h1>
                 <p>
                   {path === '/'
                     ? 'Tổng quan hoạt động và bảo vệ nội dung trên ComNgon.'
@@ -485,7 +522,8 @@ export function AdminPortal() {
                           '/requests': 'Quyền truy cập bắt đầu từ sự phê duyệt của bạn.',
                           '/codes': 'Mở khóa toàn bộ phim bằng mã hoặc QR an toàn.',
                           '/entitlements': 'Kiểm soát ai được xem, nội dung nào và trong bao lâu.',
-                          '/drm': 'Theo dõi tài sản mã hóa và hoạt động cấp license.',
+                          '/drm':
+                            'Hiểu quy trình bảo vệ, kiểm chứng mã hóa và theo dõi cấp phép giải mã.',
                           '/users': 'Quản lý tài khoản và phiên đăng nhập.',
                           '/audit': 'Theo dõi hoạt động và đối chiếu mã watermark.',
                         } as any
@@ -493,16 +531,9 @@ export function AdminPortal() {
                 </p>
               </div>
               <div className="heading-actions">
-                {path === '/' ? (
-                  <span className="period-label">
-                    <CalendarDays size={18} /> 7 ngày gần đây
-                  </span>
-                ) : (
-                  <Button variant="outline" size="sm" onClick={load}>
-                    <RefreshCw size={16} />
-                    Làm mới
-                  </Button>
-                )}
+                <Button variant="outline" size="sm" onClick={load}>
+                  <RefreshCw size={16} /> Làm mới
+                </Button>
                 {path === '/movies' && (
                   <Button onClick={() => setModal({ type: 'movie' })}>
                     <Plus size={18} />
@@ -510,7 +541,12 @@ export function AdminPortal() {
                   </Button>
                 )}
                 {path === '/codes' && (
-                  <Button onClick={() => setModal({ type: 'code' })}>
+                  <Button
+                    onClick={() => {
+                      setPermanentCode(false);
+                      setModal({ type: 'code' });
+                    }}
+                  >
                     <Plus size={18} />
                     Tạo mã
                   </Button>
@@ -542,35 +578,44 @@ export function AdminPortal() {
                 )}
                 {path === '/' && dashboard && (
                   <>
+                    <div className="stat-grid">
+                      {[
+                        [Users, 'Người dùng', dashboard.users, 'blue'],
+                        [Play, 'Bộ phim', dashboard.movies, 'orange'],
+                        [LockKeyhole, 'Chờ mở khóa', dashboard.pending, 'red'],
+                        [Eye, 'Phiên xem / 7 ngày', dashboard.playbacks, 'green'],
+                      ].map(([Icon, label, value, color]: any) => (
+                        <div key={label} className={'stat-card ' + color}>
+                          <span className="stat-icon">
+                            <Icon size={27} />
+                          </span>
+                          <div>
+                            <span>{label}</span>
+                            <b>{value.toLocaleString('vi-VN')}</b>
+                            {label === 'Bộ phim' && (
+                              <small>{dashboard.episodes} tập trong thư viện</small>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <nav className="admin-quick-actions" aria-label="Thao tác nhanh">
+                      <Link href="/movies">
+                        <Plus size={18} /> Quản lý và thêm phim
+                      </Link>
+                      <Link href="/requests">
+                        <Mail size={18} /> Duyệt yêu cầu <b>{dashboard.pending}</b>
+                      </Link>
+                      <Link href="/drm">
+                        <ShieldCheck size={18} /> Kiểm chứng DRM
+                      </Link>
+                    </nav>
                     <div className="admin-dashboard-grid">
                       <div className="dashboard-main">
-                        <div className="stat-grid">
-                          {[
-                            [Users, 'Người dùng', dashboard.users, 'blue'],
-                            [Play, 'Bộ phim', dashboard.movies, 'orange'],
-                            [LockKeyhole, 'Chờ mở khóa', dashboard.pending, 'red'],
-                            [Eye, 'Phiên xem / 7 ngày', dashboard.playbacks, 'green'],
-                          ].map(([Icon, label, value, color]: any) => (
-                            <div key={label} className={'stat-card ' + color}>
-                              <span className="stat-icon">
-                                <Icon size={27} />
-                              </span>
-                              <div>
-                                <span>{label}</span>
-                                <b>{value.toLocaleString('vi-VN')}</b>
-                                <small>
-                                  {label === 'Bộ phim'
-                                    ? `${dashboard.episodes} tập trong thư viện`
-                                    : 'Dữ liệu hoạt động thực tế'}
-                                </small>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
                         <div className="chart-row">
                           <section className="panel chart-panel">
                             <div className="section-title">
-                              <h3>Lượt xem nội dung</h3>
+                              <h3>Phiên xem trong 7 ngày</h3>
                               <span className="chart-key">
                                 <i />
                                 Phiên xem
@@ -652,7 +697,9 @@ export function AdminPortal() {
                                     <Badge value={j.status} />
                                     <small>{j.progress}%</small>
                                   </div>
-                                  <progress value={j.progress} max={100} />
+                                  {j.status !== 'COMPLETED' && (
+                                    <progress value={j.progress} max={100} />
+                                  )}
                                 </div>
                               </div>
                             ))
@@ -665,26 +712,24 @@ export function AdminPortal() {
                             <h3>
                               <Clock size={21} /> Hoạt động gần đây
                             </h3>
-                            <Link href="/audit">
+                            <Link href="/audit" aria-label="Xem nhật ký bảo mật">
                               <ChevronRight size={18} />
                             </Link>
                           </div>
                           <div className="activity-list">
-                            {dashboard.auditLogs.map((l: any, i: number) => (
+                            {dashboard.auditLogs.slice(0, 4).map((l: any) => (
                               <div key={l.id}>
-                                <span className={'activity-icon tone-' + (i % 4)}>
-                                  {i % 3 === 0 ? (
-                                    <Check size={18} />
-                                  ) : i % 3 === 1 ? (
-                                    <KeyRound size={18} />
-                                  ) : (
-                                    <Play size={18} />
-                                  )}
+                                <span className="activity-icon tone-0">
+                                  <ScrollText size={18} />
                                 </span>
                                 <section>
                                   <strong>{actionLabels[l.action] || l.action}</strong>
                                   <p>{date(l.createdAt)}</p>
-                                  <small>{l.detail || 'Đã ghi nhận trong nhật ký bảo mật'}</small>
+                                  <small>
+                                    {l.action === 'DRM_PROOF'
+                                      ? 'Đã chạy đối chứng mã hóa. Xem kết quả chi tiết trong Nhật ký bảo mật.'
+                                      : l.detail || 'Đã ghi nhận trong nhật ký bảo mật'}
+                                  </small>
                                 </section>
                               </div>
                             ))}
@@ -744,7 +789,8 @@ export function AdminPortal() {
                             <div className="admin-movie-info">
                               <p>
                                 {m.year} · {m.kind === 'SERIES' ? 'Phim bộ' : 'Phim lẻ'} ·{' '}
-                                {m.episodes.length} tập
+                                {m.episodes.length} tập ·{' '}
+                                {m.drmEnabled === false ? 'Không DRM' : 'Có DRM'}
                               </p>
                               <div className="table-actions">
                                 <Button
@@ -868,7 +914,7 @@ export function AdminPortal() {
                                   }}
                                 >
                                   <Play size={15} />
-                                  Preview DRM
+                                  Preview video
                                 </Button>
                               ) : (
                                 <span className="muted">Worker đang xử lý</span>
@@ -951,12 +997,16 @@ export function AdminPortal() {
                                 {c.redemptions.map((r: any) => r.user.email).join(', ')}
                               </small>
                             </td>
-                            <td>{date(c.expiresAt)}</td>
-                            <td>{c.entitlementDays} ngày</td>
+                            <td>{c.expiresAt === null ? 'Không hết hạn' : date(c.expiresAt)}</td>
+                            <td>
+                              {c.entitlementDays === null
+                                ? 'Vĩnh viễn'
+                                : `${c.entitlementDays} ngày`}
+                            </td>
                             <td>
                               {c.disabledAt ? (
                                 <Badge value="REVOKED" />
-                              ) : new Date(c.expiresAt) < new Date() ? (
+                              ) : c.expiresAt !== null && new Date(c.expiresAt) < new Date() ? (
                                 <Badge value="EXPIRED" />
                               ) : (
                                 <Button
@@ -1000,13 +1050,13 @@ export function AdminPortal() {
                             <td>
                               <span className="source-tag">{r.sourceType}</span>
                             </td>
-                            <td>{date(r.expiresAt)}</td>
+                            <td>{r.expiresAt === null ? 'Vĩnh viễn' : date(r.expiresAt)}</td>
                             <td>
                               <Badge
                                 value={
                                   r.revokedAt
                                     ? 'REVOKED'
-                                    : new Date(r.expiresAt) <= new Date()
+                                    : r.expiresAt !== null && new Date(r.expiresAt) <= new Date()
                                       ? 'EXPIRED'
                                       : 'ACTIVE'
                                 }
@@ -1046,101 +1096,14 @@ export function AdminPortal() {
                   </div>
                 )}
                 {path === '/drm' && data && (
-                  <>
-                    <DrmProofPanel keys={data.keys} />
-                    <div className="notice">
-                      <ShieldCheck size={22} />
-                      <div>
-                        <strong>Khóa nội dung được bảo vệ bằng AES-256-GCM tại server</strong>
-                        <p>
-                          Trang này chỉ hiển thị KID và phiên bản. Không hiển thị khóa giải mã thô.
-                        </p>
-                      </div>
-                    </div>
-                    <section className="panel table-wrap">
-                      <div className="section-title">
-                        <h3>
-                          <KeyRound size={21} /> Tài sản mã hóa
-                        </h3>
-                      </div>
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Video</th>
-                            <th>Key ID (KID)</th>
-                            <th>Phiên bản</th>
-                            <th>Trạng thái</th>
-                            <th>Kiểm tra</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {data.keys
-                            .filter((k: any) => !search || JSON.stringify(k).includes(search))
-                            .map((k: any) => (
-                              <tr key={k.id}>
-                                <td>
-                                  {k.asset.episode.movie.title}
-                                  <small>{k.asset.episode.title}</small>
-                                </td>
-                                <td>
-                                  <code>{k.kid}</code>
-                                </td>
-                                <td>v{k.version}</td>
-                                <td>
-                                  <Badge value={k.asset.status} />
-                                </td>
-                                <td>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => {
-                                      setPreview({
-                                        episodeId: k.asset.episode.id,
-                                        title: k.asset.episode.title,
-                                      });
-                                      setPreviewReady(false);
-                                    }}
-                                  >
-                                    <Play size={15} />
-                                    Preview
-                                  </Button>
-                                </td>
-                              </tr>
-                            ))}
-                        </tbody>
-                      </table>
-                    </section>
-                    <section className="panel table-wrap spaced">
-                      <div className="section-title">
-                        <h3>Yêu cầu cấp license gần đây</h3>
-                      </div>
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Thời điểm</th>
-                            <th>Phiên xem</th>
-                            <th>Kết quả</th>
-                            <th>Lý do</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {data.logs.map((l: any) => (
-                            <tr key={l.id}>
-                              <td>{date(l.createdAt)}</td>
-                              <td>
-                                <code>{l.playbackId || 'Không hợp lệ'}</code>
-                              </td>
-                              <td>
-                                <Badge value={l.success ? 'COMPLETED' : 'REJECTED'} />
-                              </td>
-                              <td>{l.reason}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      {!data.logs.length && <Nothing />}
-                    </section>
-                  </>
+                  <DrmCenter
+                    data={data}
+                    search={search}
+                    onPreview={(episode) => {
+                      setPreview(episode);
+                      setPreviewReady(false);
+                    }}
+                  />
                 )}
                 {path === '/users' && (
                   <div className="panel table-wrap">
@@ -1360,7 +1323,11 @@ export function AdminPortal() {
             </Modal>
           )}
           {preview && (
-            <Modal wide title={'Kiểm tra DRM · ' + preview.title} onClose={() => setPreview(null)}>
+            <Modal
+              wide
+              title={'Kiểm tra video · ' + preview.title}
+              onClose={() => setPreview(null)}
+            >
               <Player episodeId={preview.episodeId} preview onReady={() => setPreviewReady(true)} />
               {preview.assetId && (
                 <div className="modal-actions">
@@ -1388,7 +1355,7 @@ export function AdminPortal() {
           )}
           {modal && (
             <Modal
-              wide={modal.type === 'episodes'}
+              wide={modal.type === 'episodes' || modal.type === 'movie'}
               title={
                 modal.type === 'movie'
                   ? modal.movie
@@ -1407,19 +1374,10 @@ export function AdminPortal() {
               onClose={() => !busy && setModal(null)}
             >
               {modal.type === 'movie' && (
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const form = Object.fromEntries(new FormData(e.currentTarget));
-                    const body = {
-                      ...form,
-                      year: Number(form.year),
-                      genres: String(form.genres)
-                        .split(',')
-                        .map((v) => v.trim())
-                        .filter(Boolean),
-                      featured: form.featured === 'on',
-                    };
+                <MovieForm
+                  movie={modal.movie}
+                  busy={busy}
+                  onSave={async (body) => {
                     try {
                       await action(
                         () =>
@@ -1429,71 +1387,7 @@ export function AdminPortal() {
                       setModal(null);
                     } catch {}
                   }}
-                >
-                  <div className="form-grid">
-                    <FormField label="Tên phim" name="title" value={modal.movie?.title} />
-                    <FormField
-                      label="Slug (không dấu, dấu gạch ngang)"
-                      name="slug"
-                      value={modal.movie?.slug}
-                    />
-                    <FormField
-                      label="Tên gốc"
-                      name="originalTitle"
-                      value={modal.movie?.originalTitle}
-                      required={false}
-                    />
-                    <FormField
-                      label="Năm phát hành"
-                      name="year"
-                      type="number"
-                      value={modal.movie?.year || 2026}
-                    />
-                    <FormField label="Loại phim" name="kind" value={modal.movie?.kind}>
-                      <option value="MOVIE">Phim lẻ</option>
-                      <option value="SERIES">Phim bộ</option>
-                    </FormField>
-                    <FormField
-                      label="Quốc gia"
-                      name="country"
-                      value={modal.movie?.country || 'Việt Nam'}
-                    />
-                    <FormField
-                      label="Poster (URL HTTPS hoặc /art/…)"
-                      name="poster"
-                      value={modal.movie?.poster || '/art/mountain.jpg'}
-                    />
-                    <FormField
-                      label="Backdrop"
-                      name="backdrop"
-                      value={modal.movie?.backdrop || '/art/mountain.jpg'}
-                    />
-                    <FormField
-                      label="Thể loại, cách nhau dấu phẩy"
-                      name="genres"
-                      value={
-                        modal.movie?.genres.map((g: any) => g.genre.name).join(', ') || 'Phiêu lưu'
-                      }
-                    />
-                    <FormField
-                      label="Diễn viên"
-                      name="cast"
-                      value={modal.movie?.cast}
-                      required={false}
-                    />
-                  </div>
-                  <FormField
-                    label="Mô tả"
-                    name="description"
-                    type="textarea"
-                    value={modal.movie?.description}
-                  />
-                  <label className="checkbox-label">
-                    <input type="checkbox" name="featured" defaultChecked={modal.movie?.featured} />
-                    Hiển thị nổi bật
-                  </label>
-                  <Button disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu bộ phim'}</Button>
-                </form>
+                />
               )}
               {modal.type === 'episodes' && (
                 <>
@@ -1504,7 +1398,10 @@ export function AdminPortal() {
                   )}
                   <p className="muted">
                     Chọn MP4, MOV hoặc WebM, tối đa 500 MB. Video được lưu trong kho riêng rồi tự
-                    động mã hóa; kiểm tra Preview trước khi phát hành.
+                    động xử lý theo chế độ DRM đã chọn. Hệ thống tạo ảnh bìa và đoạn xem trước không
+                    tiếng tối đa 8 giây. Kiểm tra Preview rồi phát hành: phim mới sẽ tự xuất hiện
+                    trên banner trang chủ. Đoạn xem trước được công khai; bản phim đầy đủ vẫn cần
+                    quyền xem.
                   </p>
                   {modal.movie.episodes.map((ep: any) => (
                     <div className="episode-admin" key={ep.id}>
@@ -1514,8 +1411,14 @@ export function AdminPortal() {
                         </strong>
                         <small>
                           Mùa {modal.movie.seasons.find((s: any) => s.id === ep.seasonId)?.number} ·{' '}
-                          {ep.asset ? labels[ep.asset.status] : 'Chưa có video'}
+                          {ep.asset ? labels[ep.asset.status] : 'Chưa có video'} ·{' '}
+                          {modal.movie.drmEnabled === false ? 'Không DRM' : 'Có DRM · ClearKey'}
                         </small>
+                        {ep.asset?.previewCreatedAt && (
+                          <small>
+                            Banner đã tạo · {ep.asset.previewDuration} giây · Không tiếng
+                          </small>
+                        )}
                       </div>
                       {ep.asset ? (
                         <Button
@@ -1558,7 +1461,9 @@ export function AdminPortal() {
                                   me.csrf,
                                   setUploadProgress,
                                 );
-                                setToast('Đã upload và đưa vào hàng đợi');
+                                setToast(
+                                  'Đã lưu video và thông tin vào hệ thống. Đang chờ xử lý video và tạo banner.',
+                                );
                                 await load();
                                 setModal(null);
                               } catch (e: any) {
@@ -1658,6 +1563,10 @@ export function AdminPortal() {
                     e.preventDefault();
                     const values: any = Object.fromEntries(new FormData(e.currentTarget));
                     if (!values.targetUserId) delete values.targetUserId;
+                    if (permanentCode) {
+                      values.codeHours = null;
+                      values.entitlementDays = null;
+                    }
                     try {
                       const result = await action(
                         () => api('/admin/activation-codes', values),
@@ -1678,13 +1587,28 @@ export function AdminPortal() {
                   </FormField>
                   <div className="form-grid">
                     <FormField label="Số lượt tối đa" name="maxUses" type="number" value={1} />
-                    <FormField label="Hạn mã (giờ)" name="codeHours" type="number" value={24} />
-                    <FormField
-                      label="Quyền xem (ngày)"
-                      name="entitlementDays"
-                      type="number"
-                      value={7}
-                    />
+                    <label>
+                      Loại mã
+                      <select
+                        aria-label="Loại mã"
+                        value={permanentCode ? 'permanent' : 'limited'}
+                        onChange={(e) => setPermanentCode(e.target.value === 'permanent')}
+                      >
+                        <option value="limited">Có thời hạn</option>
+                        <option value="permanent">Vĩnh viễn</option>
+                      </select>
+                    </label>
+                    {!permanentCode && (
+                      <FormField label="Hạn mã (giờ)" name="codeHours" type="number" value={24} />
+                    )}
+                    {!permanentCode && (
+                      <FormField
+                        label="Quyền xem (ngày)"
+                        name="entitlementDays"
+                        type="number"
+                        value={7}
+                      />
+                    )}
                     <FormField label="Giới hạn người nhận" name="targetUserId" required={false}>
                       <option value="">Bất kỳ tài khoản nào</option>
                       {users
@@ -1697,6 +1621,8 @@ export function AdminPortal() {
                     </FormField>
                   </div>
                   <p className="muted">
+                    {permanentCode &&
+                      'Mã không hết hạn và cấp quyền xem vĩnh viễn cho bộ phim đã chọn. Giới hạn lượt dùng vẫn áp dụng. '}
                     Mã chỉ hiển thị một lần sau khi tạo. QR không chứa khóa DRM.
                   </p>
                   <Button disabled={busy || !movies.some((m) => m.published)}>Tạo mã & QR</Button>

@@ -12,6 +12,17 @@ QR Authenticator chứa thông tin đăng ký TOTP, khác với QR mã kích ho�
 
 ## 2. Xem bằng chứng mã hóa ngay trên giao diện
 
+### Đọc trang DRM & License mới
+
+Mở **Admin → DRM & License** (`http://localhost:3001/drm`). Trang chia thành bốn phần:
+
+1. **DRM hoạt động ở đâu?** — Luồng mã hóa video → bảo vệ khóa → kiểm tra quyền → giải mã để phát. AES-128 CENC bảo vệ dữ liệu video; AES-256-GCM bảo vệ khóa khi lưu trên máy chủ.
+2. **Video đã có khóa mã hóa** — Tìm theo phim/tập/KID bằng ô tìm kiếm phía trên, lọc trạng thái và bấm **Phát thử**. Mở **KID · v…** để xem mã định danh công khai. “Sẵn sàng”, “Đã xác nhận phát thử” và kết quả đối chứng bên dưới là ba trạng thái khác nhau. Việc xác nhận phát thử được thực hiện trong mục Xử lý video.
+3. **Kiểm chứng mã hóa DRM** — Chọn clip demo đã xử lý xong, tối đa 30 giây, bấm **Chạy kiểm chứng**. Ba thẻ kết quả ban đầu ghi “Chưa kiểm chứng”; chỉ có kết quả sau khi máy chủ thực thi. Có thể **Tải kết quả kiểm chứng** dạng JSON gồm tên phim/tập, thời gian, phạm vi và ba kết quả; không có khóa giải mã. Đổi video hoặc tải lại trang sẽ xóa kết quả đang hiển thị, bản ghi audit vẫn được lưu.
+4. **Nhật ký cấp phép giải mã** — Phân biệt “Đã cấp license” và “Từ chối cấp”. Nếu bản ghi không có mã phiên hoặc nguyên nhân chi tiết, giao diện nói rõ thay vì suy đoán lý do. Bấm **Làm mới** sau khi phát phim để tải nhật ký mới.
+
+Bốn ô thống kê dùng dữ liệu thực đang tải: tối đa 200 tài sản gốc có khóa và 100 yêu cầu license mới nhất. Không phải tổng toàn hệ thống; tài sản thuộc phim đã xóa được loại khỏi danh sách hoạt động. Bản fingerprint theo người nhận được quản lý tại Security Center. Dữ liệu local có thể gồm tài khoản và hoạt động kiểm thử.
+
 ### DRM đã được áp dụng ở đâu?
 
 | Lớp                                              | Mã thực hiện                                                                      | Chỗ quan sát trên giao diện                                                                    |

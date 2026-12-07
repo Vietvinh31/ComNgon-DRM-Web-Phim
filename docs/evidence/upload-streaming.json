@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-11-28T09:15:59.944Z",
+  "executedAt": "2026-12-07T06:06:21.200Z",
   "fileBytes": 16877224,
   "tests": [
     {
@@ -11,7 +11,7 @@
       "passed": true
     },
     {
-      "name": "Password-only ADMIN cannot use the streaming upload route",
+      "name": "Revoked password-only ADMIN cannot use the streaming upload route",
       "passed": true
     },
     {
