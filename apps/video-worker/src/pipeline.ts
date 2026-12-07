@@ -7,7 +7,12 @@ import { tmpdir } from 'node:os';
 import { db } from '../../../packages/database/client';
 import { seal } from '../../../packages/config/security';
 import { getObject, putObject } from '../../../packages/config/storage';
-export function run(command: string, args: string[], cwd?: string): Promise<string> {
+export function run(
+  command: string,
+  args: string[],
+  cwd?: string,
+  timeoutMs = 30 * 60000,
+): Promise<string> {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(command, args, {
       cwd,
@@ -20,7 +25,7 @@ export function run(command: string, args: string[], cwd?: string): Promise<stri
     const timeout = setTimeout(() => {
       child.kill();
       reject(new Error('MEDIA_PROCESS_TIMEOUT'));
-    }, 30 * 60000);
+    }, timeoutMs);
     child.stdout.on('data', (d) => {
       output = (output + d).slice(-200000);
     });

@@ -96,7 +96,9 @@ test('Plain text, HTML and malformed success cannot crash upload; same large fil
       await page.unroute(url);
     }
     await input.setInputFiles(file);
-    await expect(page.getByRole('status')).toContainText('Đã upload', { timeout: 45000 });
+    await expect(page.getByRole('status')).toContainText('Đã lưu video và thông tin', {
+      timeout: 45000,
+    });
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(errors).toEqual([]);
     expect(

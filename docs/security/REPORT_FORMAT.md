@@ -1,6 +1,6 @@
 # Định dạng báo cáo Security Assessment
 
-POST `/api/v1/admin/security/assessment/import`; cookie Admin đã MFA + Origin hợp lệ + CSRF. JSON ≤250 KB khi nhập UI, ≤256 KB tại API; tối đa 500 results và 100 findings. Không gọi URL do file cung cấp.
+POST `/api/v1/admin/security/assessment/import`; cookie phiên Admin hợp lệ + Origin hợp lệ + CSRF. JSON ≤250 KB khi nhập UI, ≤256 KB tại API; tối đa 500 results và 100 findings. Không gọi URL do file cung cấp.
 
 ```json
 {

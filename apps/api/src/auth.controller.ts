@@ -44,6 +44,8 @@ const cookieOptions = {
 export class AuthController {
   @Post('register') async register(@Body() body: unknown) {
     const data = parse(credentials.extend({ name: z.string().trim().min(2).max(80) }), body);
+    if (/^drm-lab-.*@example\.test$/i.test(data.email))
+      throw new BadRequestException('Địa chỉ này dành riêng cho phiên kiểm thử nội bộ.');
     const user = await db.user.create({
       data: {
         ...data,
@@ -83,7 +85,7 @@ export class AuthController {
       data.password,
       user?.passwordHash || '$2b$12$Rt.K9TjT6D6s32qhYz7X2eJVp7KBuubnj5dfXxO.xPdk8ZPMJz/Ze',
     );
-    if (!user || !valid || user.blocked) {
+    if (!user || !valid || user.blocked || /^drm-lab-.*@example\.test$/i.test(email)) {
       await audit(null, 'LOGIN_DENIED');
       await loginFailure(req);
       throw new UnauthorizedException('Email hoặc mật khẩu không đúng.');

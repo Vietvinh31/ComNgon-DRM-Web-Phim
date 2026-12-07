@@ -150,7 +150,7 @@ test('Admin light theme covers dashboard and DRM and keeps mobile controls acces
     },
   ]);
   await page.goto('http://localhost:3001');
-  await expect(page.getByRole('heading', { name: /Chào mừng/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Chuyển sang chế độ sáng', exact: true }).click();
   await page.screenshot({ path: 'docs/evidence/theme-light-admin.png', fullPage: true });
   await page.goto('http://localhost:3001/drm');

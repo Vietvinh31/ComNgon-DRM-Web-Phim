@@ -105,7 +105,7 @@ test('catalog, auth and admin layouts render at desktop and mobile widths', asyn
   ]);
   const p = await context.newPage();
   await p.goto('http://localhost:3001');
-  await expect(p.getByRole('heading', { name: /Chào mừng/ })).toBeVisible();
+  await expect(p.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
   await expect(p.locator('.stat-card')).toHaveCount(4);
   await p.screenshot({ path: 'docs/evidence/admin-desktop.png', fullPage: true });
   await p.setViewportSize({ width: 390, height: 844 });

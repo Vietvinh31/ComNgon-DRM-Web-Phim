@@ -1,3 +1,24 @@
+## 07/12/2026 — Rà soát cuối toàn bộ local
+
+Kết luận, đối chiếu đề tài 02, các sửa đổi và phần chưa xác minh: [FINAL_AUDIT.md](FINAL_AUDIT.md). Đây là kết quả local, không phải chứng nhận production. Các mục bên dưới giữ lịch sử, kể cả chính sách MFA và số lượng kiểm thử tại thời điểm cũ.
+
+- `scripts/checks.mjs --build`: đạt typecheck backend/tests/User/Admin, ESLint, 5/5 Jest, backend và hai Next production builds. [Bản ghi](evidence/checks-final.json).
+- `scripts/test-local.mjs`: cả 10 bước đạt; migration database mới 32 bảng; API integration 40/40, advanced 21/21, assessment 6/6, demo 6/6, permanent activation 10 nhóm, streaming upload 7/7; đối chứng DRM không khóa/sai khóa/đúng khóa đạt. [Báo cáo tổng](evidence/full-suite.json).
+- Browser: **35/35 đạt, 0 thất bại, 0 bỏ qua, retries=0**, khoảng 8 phút; gồm upload thật tới publish, clear/DRM, phiên USER thử, chặn license/thu hồi, reset mật khẩu đồng thời, QR, ảnh kéo-thả, banner, theme và responsive. [Playwright](evidence/playwright.json).
+- `npm audit` và `npm audit --omit=dev`: 0 vulnerability được báo cáo ở lockfile hiện tại. [Bản ghi](evidence/dependency-audit-final.json). Không thay thế pentest.
+- Sửa hướng dẫn Admin MFA và giao diện DRM đã lỗi thời; cập nhật bốn bài E2E theo nhãn mới; mở rộng lọc credential trong bằng chứng; chặn phiên lab dùng nhầm tài khoản có sẵn. Thêm kiểm thử reset mật khẩu, chống chiếm tài khoản lab và redaction. Chi tiết lần lỗi và chạy lại trong báo cáo cuối.
+- `git diff --check`, liên kết tài liệu đạt; yêu cầu gốc không thay đổi; file cấu hình/runtime riêng tư bị ignore, không được Git theo dõi. Không reset database/credential, không triển khai hay push GitHub.
+
+## 07/12/2026 — Tinh gọn giao diện DRM
+
+Gộp thành ba phần: video, kiểm tra mã hóa, thử quyền xem. Thu gọn thông tin đóng gói/KID/SHA-256 và nhật ký; bỏ đoạn hướng dẫn dài, thêm gợi ý theo trạng thái, chỉ hiện nút cấp/thu hồi hoặc chặn/cho phép phù hợp. Tìm kiếm tự mở kết quả nâng cao. Không sửa API, dữ liệu hay cơ chế DRM trong lần tinh gọn này.
+
+Kiểm tra: checks.mjs --build đạt (types/lint/4 Jest/backend/hai web); Playwright workflow 2/2 đạt, drm-center chạy lại sau sửa mở kết quả tìm kiếm 3/3 đạt. Đã xem ảnh desktop và mobile 390px tại evidence/drm-compact-desktop.png và evidence/drm-compact-mobile.png. diff --check đạt. Không chạy lại toàn bộ full-suite hoặc xác minh production cho thay đổi giao diện này.
+
+## 07/12/2026 — Quy trình DRM theo tập phim trong Admin
+
+Đã bổ sung hồ sơ đầu vào/manifest/phân đoạn có SHA-256, giải mã đối chứng kèm khung hình thật, USER thử nghiệm riêng giới hạn 20 phút và một tập, cấp/thu hồi quyền, từ chối/cho phép license tại server, phát bằng Shaka và xuất nhật ký đã lọc. Hướng dẫn: [DRM_WORKFLOW.md](DRM_WORKFLOW.md). Kết quả kiểm thử và giới hạn: [báo cáo xác minh](evidence/drm-workflow-verification.md).
+
 ## 07/12/2026 — Kéo-thả ảnh bìa và ảnh nền từ máy
 
 MovieForm dùng ArtworkPicker thay ô URL: chọn file hoặc kéo-thả, xem trước bằng object URL và thu hồi URL khi thay/unmount, thay/bỏ ảnh, giữ ảnh đã lưu khi sửa phim. Upload khi lưu phim; file lưu trong artwork/ và URL lưu ở Movie.poster/backdrop. API Admin kiểm tra session/role/CSRF trước multipart; tối đa 5 MB; sharp kiểm tra định dạng JPEG/PNG/WebP tĩnh và tối đa 25 triệu pixels, xoay theo orientation, resize <=2048px, re-encode WebP bỏ metadata. Endpoint ảnh công khai chỉ phục vụ UUID.webp từ artwork/, không truy cập video gốc. Dependency sharp 0.35.5 được khai báo trực tiếp (đã có trong lock từ Next).

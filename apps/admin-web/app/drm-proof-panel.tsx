@@ -5,6 +5,7 @@ import { Button } from '../../../packages/ui/button';
 import { CheckCircle2, Circle, Download, FlaskConical, XCircle } from 'lucide-react';
 import type { DrmAsset } from './drm-center';
 type ProofResult = {
+  frame?: string;
   episodeId: string;
   movieTitle: string;
   episodeTitle: string;
@@ -16,20 +17,27 @@ type ProofResult = {
   cipher: string;
   scope: string;
 };
-export function DrmProofPanel({ keys }: { keys: DrmAsset[] }) {
+export function DrmProofPanel({
+  keys,
+  selectedEpisodeId,
+}: {
+  keys: DrmAsset[];
+  selectedEpisodeId?: string;
+}) {
   const options = keys.filter(
     (k) =>
       k.asset.status === 'READY' &&
-      k.asset.episode.movie.demo &&
       !k.asset.episode.movie.deletedAt &&
       k.asset.duration !== null &&
-      k.asset.duration > 0 &&
-      k.asset.duration <= 30,
+      k.asset.duration > 0,
   );
   const [selectedId, setEpisodeId] = useState('');
-  const episodeId = options.some((key) => key.asset.episode.id === selectedId)
-    ? selectedId
-    : options[0]?.asset.episode.id || '';
+  const episodeId =
+    selectedEpisodeId ||
+    (options.some((key) => key.asset.episode.id === selectedId)
+      ? selectedId
+      : options[0]?.asset.episode.id || '');
+  const eligible = options.some((key) => key.asset.episode.id === episodeId);
   const [proof, setResult] = useState<ProofResult | null>(null);
   const result = proof?.episodeId === episodeId ? proof : null;
   const [busy, setBusy] = useState(false);
@@ -37,17 +45,12 @@ export function DrmProofPanel({ keys }: { keys: DrmAsset[] }) {
   return (
     <section id="drm-proof" className="panel drm-proof" aria-busy={busy}>
       <div className="drm-section-heading">
-        <span className="drm-step">03</span>
+        <span className="drm-step">02</span>
         <div>
           <h2>Kiểm chứng mã hóa DRM</h2>
-          <p>Chạy đối chứng trên dữ liệu video thật, ngay tại máy chủ.</p>
+          <p>Video mã hóa chỉ giải mã được khi có đúng khóa.</p>
         </div>
       </div>
-      <p>
-        Cùng một đoạn video mã hóa được thử giải mã theo 3 cách bên dưới. Chỉ hỗ trợ video demo tối
-        đa 30 giây. Kết quả chỉ xuất hiện sau khi FFmpeg thực sự chạy; phát thử thành công không
-        thay thế phép kiểm chứng này.
-      </p>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -63,35 +66,36 @@ export function DrmProofPanel({ keys }: { keys: DrmAsset[] }) {
           }
         }}
       >
-        <label>
-          Video kiểm chứng
-          <select
-            aria-label="Video kiểm chứng"
-            value={episodeId}
-            onChange={(e) => {
-              setEpisodeId(e.target.value);
-              setResult(null);
-              setError('');
-            }}
-            disabled={busy}
-          >
-            {!options.length && <option value="">Chưa có video demo đủ điều kiện</option>}
-            {options.map((k) => (
-              <option key={k.id} value={k.asset.episode.id}>
-                {k.asset.episode.movie.title} — {k.asset.episode.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Button disabled={busy || !episodeId}>
+        {!selectedEpisodeId && (
+          <label>
+            Video kiểm chứng
+            <select
+              aria-label="Video kiểm chứng"
+              value={episodeId}
+              onChange={(e) => {
+                setEpisodeId(e.target.value);
+                setResult(null);
+                setError('');
+              }}
+              disabled={busy}
+            >
+              {!options.length && <option value="">Chưa có video đủ điều kiện</option>}
+              {options.map((k) => (
+                <option key={k.id} value={k.asset.episode.id}>
+                  {k.asset.episode.movie.title} — {k.asset.episode.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <Button disabled={busy || !episodeId || !eligible}>
           <FlaskConical size={17} />
           {busy ? 'Đang kiểm chứng…' : 'Chạy kiểm chứng'}
         </Button>
       </form>
-      {!options.length && (
+      {!eligible && (
         <p className="drm-empty">
-          Cần một video gắn nhãn demo, dài từ trên 0 đến 30 giây và đã xử lý xong tại mục Xử lý
-          video.
+          Cần một video DRM có thời lượng lớn hơn 0 và đã xử lý xong tại mục Xử lý video.
         </p>
       )}
       <div className="drm-proof-cases" aria-label="Ba phép thử giải mã">
@@ -117,14 +121,13 @@ export function DrmProofPanel({ keys }: { keys: DrmAsset[] }) {
             success: 'Giải mã thành công',
             failure: 'Không giải mã được',
           },
-        ].map((item, index) => (
+        ].map((item) => (
           <div
             className={
               'drm-proof-case ' + (item.value === undefined ? '' : item.value ? 'passed' : 'failed')
             }
             key={item.title}
           >
-            <span className="drm-case-number">PHÉP THỬ 0{index + 1}</span>
             <h3>{item.title}</h3>
             <p>{item.expected}</p>
             <strong>
@@ -163,6 +166,18 @@ export function DrmProofPanel({ keys }: { keys: DrmAsset[] }) {
             {result.cipher} · {new Date(result.executedAt).toLocaleString('vi-VN')}
           </p>
           <small>{result.scope}. Kết quả được lưu trong nhật ký quản trị.</small>
+          {result.frame && (
+            <figure>
+              <img
+                src={result.frame}
+                alt="Khung hình thực tế giải mã bằng khóa đúng"
+                style={{ maxWidth: '100%', width: 480, borderRadius: 8 }}
+              />
+              <figcaption>
+                Khung hình trích từ phân đoạn mã hóa bằng khóa đúng; không phải ảnh poster.
+              </figcaption>
+            </figure>
+          )}
           <Button
             type="button"
             size="sm"
@@ -216,8 +231,7 @@ export function DrmProofPanel({ keys }: { keys: DrmAsset[] }) {
         </div>
       )}
       <p className="muted">
-        Phép thử chỉ đánh giá một khung hình từ đoạn 480p đã chọn; không đại diện cho toàn bộ kho
-        phim. Kết quả của lần chạy này được xóa khỏi màn hình khi đổi video hoặc tải lại trang.
+        Kiểm tra thực tế một khung hình của phân đoạn 480p đầu tiên, không đại diện toàn bộ video.
       </p>
     </section>
   );

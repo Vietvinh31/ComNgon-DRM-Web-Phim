@@ -1,6 +1,6 @@
 # ComNgon REST API
 
-Advanced Security: [hướng dẫn endpoint và module](security/ADVANCED_GUIDE.md), [schema nhập báo cáo](security/REPORT_FORMAT.md). Toàn bộ `/admin/security/*` yêu cầu ADMIN + MFA; các mutation tiếp tục bắt buộc Origin + CSRF.
+Advanced Security: [hướng dẫn endpoint và module](security/ADVANCED_GUIDE.md), [schema nhập báo cáo](security/REPORT_FORMAT.md). Toàn bộ `/admin/security/*` yêu cầu role ADMIN và phiên hợp lệ; các mutation tiếp tục bắt buộc Origin + CSRF.
 
 | Nhóm                | Endpoint bổ sung                                                                                                                                            |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -46,7 +46,7 @@ Prefix `/api/v1`. OpenAPI tại `/api/docs`, JSON `/api/docs-json`. Thành công
 
 ## Playback & license
 
-POST `/playback`: `{episodeId, preview?:boolean}`. Preview chỉ ADMIN đã MFA. Trả `id`, `watermark`, `manifest`, `license`, `mediaToken`, `mediaExpiresAt`.
+POST `/playback`: `{episodeId, preview?:boolean}`. Preview chỉ dành cho ADMIN. Trả `id`, `watermark`, `manifest`, `license`, `mediaToken`, `mediaExpiresAt`.
 
 GET `/media/:session/:file`: yêu cầu cookie + `X-Media-Token`; hoặc token query nếu client cần. Không chứa DRM key trong URL. Chỉ cho filename MPD/init/segment của đúng asset. Hỗ trợ Range một khoảng; invalid range trả 416.
 
@@ -60,7 +60,11 @@ Response JWK `keys:[{kty:"oct",kid,k}]`, `type:"temporary"`. Mọi KID phải th
 
 POST `/playback/:id/heartbeat`: `{position,duration}`, seconds; kiểm tra quyền hiện tại, lưu history và cấp media token TTL mới. POST `/playback/:id/close`: thu hồi phiên của chính user.
 
-## Admin (role ADMIN + MFA)
+## Admin (role ADMIN, phiên hợp lệ và CSRF cho mutation)
+
+Trang kiểm chứng DRM sử dụng GET `/admin/drm/dossier/:episodeId`, POST `/admin/drm/proof` với `{episodeId}`, POST `/admin/drm/lab` để tạo phiên USER riêng và POST `/admin/drm/lab/:id` với `{action}` (`grant`, `revoke`, `deny-license`, `allow-license`, `close`). Phiên thử chỉ gọi playback/media/license bằng `X-DRM-Lab`, CSRF riêng; không có quyền gọi Admin API. Xem [quy trình DRM](DRM_WORKFLOW.md).
+
+Upload ảnh: POST `/admin/artwork` nhận multipart field `image`, JPEG/PNG/WebP tối đa 5 MB, trả URL ảnh WebP. Ảnh hiển thị được phục vụ công khai, video gốc vẫn riêng tư.
 
 | Path                                | Phương thức                                                      |
 | ----------------------------------- | ---------------------------------------------------------------- |

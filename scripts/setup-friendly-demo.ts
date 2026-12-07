@@ -40,7 +40,7 @@ async function main() {
   });
   await writeFile('.env', env);
   console.log(
-    'Local demo accounts updated. Admin QR enrollment is pending. Restart API to reload environment.',
+    'Local demo accounts updated. Admin uses password login. Restart API to reload environment.',
   );
 }
 main().finally(() => db.$disconnect());

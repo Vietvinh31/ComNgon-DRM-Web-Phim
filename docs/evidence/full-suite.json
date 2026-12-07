@@ -1,36 +1,41 @@
 {
-  "startedAt": "2026-12-06T03:36:45.226Z",
+  "startedAt": "2026-12-07T15:52:48.138Z",
   "status": "passed",
   "results": [
     {
       "name": "migration",
       "passed": true,
-      "seconds": 34
+      "seconds": 8
     },
     {
       "name": "integration",
       "passed": true,
-      "seconds": 3
+      "seconds": 6
     },
     {
       "name": "advanced-security",
       "passed": true,
-      "seconds": 60
+      "seconds": 102
     },
     {
       "name": "assessment-security",
       "passed": true,
-      "seconds": 3
+      "seconds": 4
     },
     {
       "name": "demo-usability",
+      "passed": true,
+      "seconds": 8
+    },
+    {
+      "name": "permanent-activation",
       "passed": true,
       "seconds": 3
     },
     {
       "name": "upload-streaming",
       "passed": true,
-      "seconds": 11
+      "seconds": 16
     },
     {
       "name": "drm-proof",
@@ -45,9 +50,9 @@
     {
       "name": "browser",
       "passed": true,
-      "seconds": 271
+      "seconds": 479
     }
   ],
   "passed": true,
-  "completedAt": "2026-12-06T03:43:12.188Z"
+  "completedAt": "2026-12-07T16:03:15.460Z"
 }

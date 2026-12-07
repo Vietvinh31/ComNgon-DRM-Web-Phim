@@ -48,7 +48,7 @@ export function redactEvidence(text: string) {
   return text
     .replace(/(?:Bearer\s+)[\w.+/=-]+/gi, 'Bearer [REDACTED]')
     .replace(
-      /\b(?:cn_session|cn_admin_session|cn_device|password|passwordHash|token|secret|encryptedKey|master_key|csrf|authorization|cookie|key)\b["']?\s*[:=]\s*["']?[^\s,"';}]+/gi,
+      /\b(?:cn_session|cn_admin_session|cn_device|password|passwordHash|token|tokenHash|mediaToken|labCsrf|totpSecret|totpPendingSecret|x-drm-lab|x-media-token|x-csrf-token|secret|encryptedKey|master_key|csrf|authorization|cookie|key|k)\b["']?\s*[:=]\s*["']?[^\s,"';}]+/gi,
       '[REDACTED]',
     )
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[EMAIL]')

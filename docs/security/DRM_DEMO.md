@@ -4,7 +4,7 @@
 
 Chạy `START_COMNGON.cmd`. Người xem: http://localhost:3000, `user1 / 123456`. Admin: http://localhost:3001, `admin / 123456`. Hai cổng có cookie phiên riêng, không cần cửa sổ ẩn danh.
 
-Nhập tài khoản Admin → QR thiết lập xuất hiện → mở Google Authenticator trên điện thoại → dấu + → Quét mã QR → nhập mã 6 số vào trang → Xác thực. QR chỉ hiện khi chưa hoàn tất thiết lập, sau bước kiểm tra mật khẩu. Tải lại trang vẫn tiếp tục được bước thiết lập. Các lần đăng nhập sau chỉ nhập mã từ ứng dụng. Nếu mã đã dùng, chờ chu kỳ kế tiếp (30 giây). Kiểm tra giờ tự động của điện thoại và máy tính nếu mã luôn bị từ chối.
+Admin đăng nhập bằng tài khoản và mật khẩu, không bắt buộc Authenticator theo lựa chọn của chủ dự án. User đã bật xác thực hai bước vẫn phải nhập mã TOTP. Thiết lập tại Tài khoản → Xác thực hai bước. Nếu mã đã dùng, chờ chu kỳ kế tiếp; kiểm tra giờ tự động trên điện thoại nếu bị từ chối.
 
 QR Authenticator chứa thông tin đăng ký TOTP, khác với QR mã kích hoạt phim. Điện thoại không cần truy cập localhost để quét QR Authenticator. Đừng chia sẻ ảnh QR cá nhân.
 
@@ -14,14 +14,13 @@ QR Authenticator chứa thông tin đăng ký TOTP, khác với QR mã kích ho�
 
 ### Đọc trang DRM & License mới
 
-Mở **Admin → DRM & License** (`http://localhost:3001/drm`). Trang chia thành bốn phần:
+Mở **Admin → DRM & License** (`http://localhost:3001/drm`). Giao diện chính gồm ba phần:
 
-1. **DRM hoạt động ở đâu?** — Luồng mã hóa video → bảo vệ khóa → kiểm tra quyền → giải mã để phát. AES-128 CENC bảo vệ dữ liệu video; AES-256-GCM bảo vệ khóa khi lưu trên máy chủ.
-2. **Video đã có khóa mã hóa** — Tìm theo phim/tập/KID bằng ô tìm kiếm phía trên, lọc trạng thái và bấm **Phát thử**. Mở **KID · v…** để xem mã định danh công khai. “Sẵn sàng”, “Đã xác nhận phát thử” và kết quả đối chứng bên dưới là ba trạng thái khác nhau. Việc xác nhận phát thử được thực hiện trong mục Xử lý video.
-3. **Kiểm chứng mã hóa DRM** — Chọn clip demo đã xử lý xong, tối đa 30 giây, bấm **Chạy kiểm chứng**. Ba thẻ kết quả ban đầu ghi “Chưa kiểm chứng”; chỉ có kết quả sau khi máy chủ thực thi. Có thể **Tải kết quả kiểm chứng** dạng JSON gồm tên phim/tập, thời gian, phạm vi và ba kết quả; không có khóa giải mã. Đổi video hoặc tải lại trang sẽ xóa kết quả đang hiển thị, bản ghi audit vẫn được lưu.
-4. **Nhật ký cấp phép giải mã** — Phân biệt “Đã cấp license” và “Từ chối cấp”. Nếu bản ghi không có mã phiên hoặc nguyên nhân chi tiết, giao diện nói rõ thay vì suy đoán lý do. Bấm **Làm mới** sau khi phát phim để tải nhật ký mới.
+1. **Video đã chọn** — Chọn tập phim, mở **Xem cách đóng gói và thông tin kỹ thuật** để xem ContentProtection, KID, dung lượng và SHA-256 của các file mẫu.
+2. **Kiểm chứng mã hóa DRM** — Chọn video DRM đã xử lý xong, bấm **Chạy kiểm chứng**. Ba thẻ chỉ hiện kết quả sau khi máy chủ thực thi; khung hình được giải mã thật từ phân đoạn đầu. Có thể tải JSON không chứa khóa. Không giới hạn video nguồn ở 30 giây; giới hạn 30 giây áp dụng cho mỗi lệnh FFmpeg của phép kiểm chứng.
+3. **Thử quyền xem** — Tạo USER thử nghiệm, thử chưa có quyền, cấp quyền, từ chối/cho phép license và thu hồi. Mở **Xem nhật ký và tải bằng chứng** để xem Shaka, hệ thống khóa thực tế và phản hồi HTTP. Làm theo [kịch bản từng bước](../DRM_WORKFLOW.md).
 
-Bốn ô thống kê dùng dữ liệu thực đang tải: tối đa 200 tài sản gốc có khóa và 100 yêu cầu license mới nhất. Không phải tổng toàn hệ thống; tài sản thuộc phim đã xóa được loại khỏi danh sách hoạt động. Bản fingerprint theo người nhận được quản lý tại Security Center. Dữ liệu local có thể gồm tài khoản và hoạt động kiểm thử.
+Mở **Tra cứu nâng cao** để xem kho DRM, thống kê và nhật ký cấp phép. Các ô thống kê dùng dữ liệu thực đang tải: tối đa 200 tài sản gốc có khóa và 100 yêu cầu license mới nhất, không phải tổng toàn hệ thống. Bản fingerprint theo người nhận được quản lý tại Security Center. Dữ liệu local có thể gồm tài khoản và hoạt động kiểm thử.
 
 ### DRM đã được áp dụng ở đâu?
 
@@ -44,7 +43,7 @@ QR, MFA, entitlement và watermark là lớp bổ trợ. QR chuyển mã kích h
 2. Chọn một video demo, bấm **Chạy kiểm chứng**.
 3. Máy chủ lấy init + segment 480p thật trong kho riêng, chạy FFmpeg ba lần với cùng dữ liệu: không khóa, khóa ngẫu nhiên sai, khóa đúng.
 4. Kết quả đạt: không khóa và khóa sai không giải mã được; khóa đúng giải mã được một khung hình. Hiện **Đạt 3/3 phép thử**, thuật toán AES-128 CENC và thời gian thực thi. Lỗi công cụ hoặc thiếu file được báo lỗi, không được tính thành bằng chứng đạt.
-5. Kết quả được lưu trong Nhật ký bảo mật với sự kiện `DRM_PROOF`. UI và bản ghi không chứa khóa DRM thô. Nút này chỉ dành cho Admin đã MFA và clip demo tối đa 30 giây, giới hạn 6 lần/phút.
+5. Kết quả được lưu trong Nhật ký bảo mật với sự kiện `DRM_PROOF`. UI và bản ghi không chứa khóa DRM thô. Nút này dành cho Admin có phiên hợp lệ và video DRM đã xử lý xong. Chỉ kiểm tra một khung hình từ phân đoạn đầu; mỗi lệnh FFmpeg tối đa 30 giây, một phép thử đồng thời trên mỗi API process, tối đa 6 yêu cầu/phút.
 
 Đây là bằng chứng segment được mã hóa. Kiểm soát quyền xem là lớp riêng: API kiểm tra tài khoản, quyền, phiên, tập và KID. ClearKey và watermark hiển thị phục vụ học tập, không phải DRM thương mại hoặc bằng chứng pháp y; không ngăn được quay màn hình.
 
@@ -70,6 +69,6 @@ Thư viện hỗ trợ [camera và ảnh QR](https://scanapp.org/html5-qrcode-do
 
 Alias `user1` và `admin` chỉ có khi `DEMO_SIMPLE_LOGIN=true` và không chạy production. API từ chối khởi động production nếu còn bật chế độ này. Đăng ký mới vẫn yêu cầu mật khẩu từ 10 ký tự. Trước triển khai phải đổi hai mật khẩu demo và tắt cờ.
 
-`scripts/setup-friendly-demo.ts` là thao tác đặt lại **hai tài khoản seed trên máy**: đổi mật khẩu thành 123456, thu hồi phiên, mở khóa thiết bị và đặt MFA Admin về bước thiết lập. Không chạy tự động lúc khởi động. Chỉ chạy khi chủ máy muốn đặt lại tài khoản demo, vì QR sẽ hiện lại; không ảnh hưởng tài khoản khác hoặc quyền xem.
+`scripts/setup-friendly-demo.ts` là thao tác đặt lại **hai tài khoản seed trên máy**: đổi mật khẩu thành 123456, thu hồi phiên, mở khóa thiết bị và xóa TOTP đang bật. Script giữ secret chờ thiết lập của Admin, nhưng đăng nhập Admin hiện không yêu cầu mã hay tự hiện QR. Không chạy tự động lúc khởi động; chỉ chạy khi chủ máy muốn đặt lại tài khoản demo. Tài khoản khác và quyền xem không bị thay đổi.
 
 Nếu mất điện thoại: chủ máy có thể dùng script này để đặt lại tài khoản demo; đây không phải luồng khôi phục cho người dùng production. Không dùng script với database production.

@@ -697,7 +697,8 @@ export class AdminController {
     await authenticate(req, true);
     const { episodeId } = parse(z.object({ episodeId: z.string().uuid() }), body);
     const result = await proveDrm(episodeId);
-    await audit(req.account!.id, 'DRM_PROOF', episodeId, JSON.stringify(result));
+    const { frame: _frame, ...summary } = result;
+    await audit(req.account!.id, 'DRM_PROOF', episodeId, JSON.stringify(summary));
     return result;
   }
   @Get('drm') async drm(@Req() req: AuthRequest) {

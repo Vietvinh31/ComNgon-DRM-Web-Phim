@@ -7,6 +7,7 @@ import { hash } from '../../../packages/config/security';
 export interface AuthRequest extends Request {
   account?: User;
   loginSession?: UserSession;
+  labEpisodeId?: string;
 }
 export function sessionCookie(req: AuthRequest) {
   const portal = req.headers['x-comngon-portal'];
@@ -16,7 +17,8 @@ export function sessionCookie(req: AuthRequest) {
     : 'cn_session';
 }
 export async function authenticate(req: AuthRequest, admin = false) {
-  const token = req.cookies?.[sessionCookie(req)];
+  const labToken = req.headers['x-drm-lab'];
+  const token = typeof labToken === 'string' ? labToken : req.cookies?.[sessionCookie(req)];
   if (!token) throw new UnauthorizedException('Vui lòng đăng nhập.');
   const session = await db.userSession.findUnique({
     where: { tokenHash: hash(token) },
@@ -32,6 +34,20 @@ export async function authenticate(req: AuthRequest, admin = false) {
     throw new UnauthorizedException('Phiên đăng nhập không còn hiệu lực.');
   if (admin && session.user.roleName !== 'ADMIN')
     throw new ForbiddenException('Cần tài khoản quản trị.');
+  const labScope = await db.auditLog.findFirst({
+    where: { action: 'DRM_LAB_CREATED', targetId: session.id },
+  });
+  if (labToken || labScope) {
+    const path = req.originalUrl.split('?')[0];
+    if (
+      !/^\/api\/v1\/(playback(?:\/[a-f0-9-]+\/(?:heartbeat|close))?|media\/[a-f0-9-]+\/[a-zA-Z0-9_.-]+|drm\/clearkey\/license)$/.test(
+        path,
+      )
+    )
+      throw new ForbiddenException('Phiên thử nghiệm chỉ dùng để phát nội dung.');
+    if (!labScope?.detail || session.user.roleName !== 'USER') throw new ForbiddenException();
+    req.labEpisodeId = labScope.detail;
+  }
   if (
     session.user.roleName !== 'ADMIN' &&
     !session.mfaVerified &&

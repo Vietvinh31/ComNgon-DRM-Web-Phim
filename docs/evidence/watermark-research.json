@@ -3,53 +3,53 @@
   "method": "DCT_PAIR_V1",
   "trials": [
     {
-      "code": "52F9C322",
-      "ssim": 0.9466097469697047,
+      "code": "66CB96DE",
+      "ssim": 0.9465054685423985,
       "valid": true,
       "attack": "original",
       "domain": "owner",
-      "psnrDb": 39.39118574653727,
+      "psnrDb": 39.34110186166703,
       "identified": true,
-      "meanMargin": 27.12815856933594,
+      "meanMargin": 27.04348754882812,
       "bitAccuracy": 1
     },
     {
-      "code": "52F9C322",
-      "ssim": 0.7182914881126661,
+      "code": "66CB96DE",
+      "ssim": 0.7180280291881737,
       "valid": true,
       "attack": "jpeg_q50",
       "domain": "owner",
-      "psnrDb": 28.29561251327845,
+      "psnrDb": 28.28842655834456,
       "identified": true,
-      "meanMargin": 26.11877059936523,
+      "meanMargin": 26.08626556396484,
       "bitAccuracy": 1
     },
     {
-      "code": "52F9C322",
-      "ssim": 0.7517944049433066,
+      "code": "66CB96DE",
+      "ssim": 0.751708238820458,
       "valid": true,
       "attack": "resize_50",
       "domain": "owner",
-      "psnrDb": 29.06735895102454,
+      "psnrDb": 29.06374502242944,
       "identified": true,
-      "meanMargin": 11.97985076904297,
+      "meanMargin": 11.87049674987793,
       "bitAccuracy": 1
     },
     {
       "code": null,
-      "ssim": 0.5401009333442629,
+      "ssim": 0.5396182021413776,
       "valid": false,
       "attack": "crop_10_percent",
       "domain": null,
-      "psnrDb": 17.52378889230837,
+      "psnrDb": 17.52404665501849,
       "identified": false,
-      "meanMargin": 1.179605841636658,
-      "bitAccuracy": 0.46875
+      "meanMargin": 1.121126413345337,
+      "bitAccuracy": 0.640625
     }
   ],
   "baseline": {
-    "ssim": 0.9466097469697047,
-    "psnrDb": 39.39118574653727
+    "ssim": 0.9465054685423985,
+    "psnrDb": 39.34110186166703
   },
   "strength": 32,
   "limitations": "One synthetic image, public placement, not robust to arbitrary crop/rotation/collusion. CRC is error detection, not authentication.",

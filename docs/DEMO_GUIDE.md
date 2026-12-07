@@ -2,7 +2,7 @@
 
 ## Chuẩn bị
 
-Chạy `node scripts/dev.mjs`. Mở `.runtime/DEMO_ACCESS.md` để xem tài khoản. QR thiết lập MFA hiện ngay trong trang Admin sau khi nhập đúng tài khoản ở lần đầu. Hai cổng dùng cookie riêng và có thể mở cùng trình duyệt.
+Chạy `node scripts/dev.mjs`. Mở `.runtime/DEMO_ACCESS.md` để xem tài khoản. Admin đăng nhập bằng mật khẩu; User đã bật MFA vẫn phải nhập mã Authenticator. Hai cổng dùng cookie riêng và có thể mở cùng trình duyệt.
 
 Chín bộ phim minh họa, mười một tập, mỗi tập dùng clip tự tạo 12 giây; hai series có hai tập. Không chứa phim thương mại. Ba phim lẻ mới: Chuyến tàu cuối, Hẹn ngày nắng, Bí mật dưới biển. Tài khoản demo User không được seed quyền xem; phải xin quyền hoặc kích hoạt.
 
@@ -12,8 +12,8 @@ Trình bày đề tài chính DRM; bổ trợ RBAC/MFA, kiểm thử kiểm soá
 
 ## 2. Quản trị nội dung (3 phút)
 
-1. Đăng nhập Admin ở http://localhost:3001; nhập mã TOTP 6 chữ số.
-2. Quản lý phim → Thêm phim. Điền tên, slug, mô tả và ảnh `/art/mountain.jpg`.
+1. Đăng nhập Admin bằng tài khoản và mật khẩu ở http://localhost:3001.
+2. Quản lý phim → Thêm phim. Điền tên, mô tả, chọn Có DRM; ảnh lấy tự động hoặc kéo ảnh từ máy vào form.
 3. Các tập & upload → thêm tập → chọn `.runtime/demo/comngon-12s.mp4`.
 4. Xử lý video → quan sát tiến độ từ database, 480p/720p, chuyển mã/mã hóa/đóng gói.
 5. Preview DRM → play. Xác nhận đạt kiểm tra.

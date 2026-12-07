@@ -8,7 +8,7 @@ export function uploadError(status: number, body: string) {
   }
   if (status === 413) return 'Video vượt giới hạn dung lượng cho phép.';
   if (status === 401) return 'Phiên đăng nhập hết hạn. Hãy đăng nhập lại rồi thử upload.';
-  if (status === 403) return 'Upload bị từ chối. Kiểm tra quyền Admin và xác thực MFA.';
+  if (status === 403) return 'Upload bị từ chối. Kiểm tra quyền Admin và phiên đăng nhập.';
   return `Upload chưa thành công (HTTP ${status || 'không kết nối'}). Hãy kiểm tra API và thử lại.`;
 }
 

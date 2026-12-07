@@ -23,11 +23,12 @@ test('Admin creates a movie, uploads video, worker encrypts, previews and publis
   await page.getByRole('button', { name: 'Thêm phim', exact: true }).click();
   const modal = page.getByRole('dialog');
   await modal.getByLabel('Tên phim', { exact: true }).fill(title);
-  await modal.getByLabel('Slug (không dấu, dấu gạch ngang)').fill('upload-' + suffix);
+  await modal.getByText('Thông tin bổ sung', { exact: true }).click();
+  await modal.getByLabel('Đường dẫn phim (slug)').fill('upload-' + suffix);
   await modal
-    .getByLabel('Mô tả', { exact: true })
+    .getByLabel('Nội dung giới thiệu', { exact: true })
     .fill('Video tự tạo dùng kiểm thử upload và mã hóa CENC end-to-end.');
-  await modal.getByRole('button', { name: 'Lưu bộ phim' }).click();
+  await modal.getByRole('button', { name: 'Tạo phim', exact: true }).click();
   const card = page.locator('.admin-movie').filter({ hasText: title });
   await expect(card).toBeVisible();
   await card.getByRole('button', { name: 'Các tập & upload' }).click();
@@ -35,11 +36,13 @@ test('Admin creates a movie, uploads video, worker encrypts, previews and publis
   await page.getByRole('dialog').getByRole('button', { name: 'Thêm tập', exact: true }).click();
   await expect(page.locator('.episode-admin')).toContainText('Tập thử nghiệm');
   await page.locator('.upload-label input').setInputFiles(resolve('.runtime/demo/comngon-12s.mp4'));
-  await expect(page.getByRole('status')).toContainText('Đã upload', { timeout: 30000 });
+  await expect(page.getByRole('status')).toContainText('Đã lưu video và thông tin', {
+    timeout: 30000,
+  });
   await page.goto('http://localhost:3001/processing');
   const row = page.getByRole('row').filter({ hasText: title });
   await expect(row).toContainText('Hoàn thành', { timeout: 70000 });
-  await row.getByRole('button', { name: 'Preview DRM' }).click();
+  await row.getByRole('button', { name: 'Preview video' }).click();
   const video = page.locator('video');
   await expect
     .poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState), { timeout: 30000 })

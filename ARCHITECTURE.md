@@ -32,7 +32,7 @@ flowchart LR
 
 Local mode không phải mock backend, database in-memory hoặc giả tiến độ. Cả hai queue gọi cùng `processVideo`, cùng schema, policy và media gateway. Tính năng Redis/MinIO có mã adapter và cấu hình nhưng cần kiểm tra riêng trên môi trường Docker.
 
-Upload video và mẫu điều tra ở cổng Admin dùng Node Route Handler riêng, không đi qua body clone 10 MB của Next Proxy. Handler kiểm tra phiên Admin/MFA/CSRF rồi chuyển tiếp multipart dạng stream; API Nest kiểm tra lại quyền và giới hạn file 500 MB (video) hoặc 50 MB (điều tra). Các API khác vẫn dùng proxy có định danh cổng. Limit body chuyển tiếp cho phép thêm 1 MB multipart overhead; giới hạn file thật vẫn do Multer áp dụng.
+Upload video và mẫu điều tra ở cổng Admin dùng Node Route Handler riêng, không đi qua body clone 10 MB của Next Proxy. Handler kiểm tra phiên Admin/CSRF rồi chuyển tiếp multipart dạng stream; API Nest kiểm tra lại quyền và giới hạn file 500 MB (video) hoặc 50 MB (điều tra). Các API khác vẫn dùng proxy có định danh cổng. Limit body chuyển tiếp cho phép thêm 1 MB multipart overhead; giới hạn file thật vẫn do Multer áp dụng.
 
 Kho local nhận file bằng copy trên filesystem; kiểm tra chữ ký đầu file chỉ đọc 16 byte. Adapter S3 dùng file stream, chưa được xác minh lại trên MinIO trong vòng sửa upload local này. Không lưu binary video trong PostgreSQL; `VideoAsset.sourcePath` và `mediaPrefix` liên kết metadata với kho riêng.
 

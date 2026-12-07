@@ -1,149 +1,304 @@
-# BẮT ĐẦU TẠI ĐÂY — ComNgon
+# HƯỚNG DẪN CÀI ĐẶT VÀ SỬ DỤNG COMNGON
 
-## Chạy trên máy hiện tại
+Tài liệu đi kèm mã nguồn đồ án, hướng dẫn người nhận cài đặt môi trường, khởi chạy và sử dụng hệ thống trên Windows. Hướng dẫn được đối chiếu với mã nguồn ngày 07/12/2026.
 
-1. Mở thư mục `D:\Đồ_Án_ANĐPT`.
-2. Nhấp đúp **START_COMNGON.cmd**. Giữ cửa sổ đó mở.
-3. Khi thấy `ComNgon ready`, mở:
-   - **Người xem:** http://localhost:3000
-   - **Quản trị:** http://localhost:3001
-   - **Security Center:** http://localhost:3001/security/identity
-4. Máy demo hiện tại: **User `user1 / 123456`**, **Admin `admin / 123456`**. Xem [tài khoản trên máy](.runtime/DEMO_ACCESS.md).
-5. Admin đăng nhập bằng tài khoản và mật khẩu, không yêu cầu mã Google Authenticator. Xác thực hai bước của tài khoản User đã bật vẫn giữ nguyên.
+## 1. Tổng quan và yêu cầu môi trường
 
-Hai cổng dùng cookie riêng, có thể mở trong cùng trình duyệt. Có thể tự đăng ký User mới. Mật khẩu ngắn chỉ dùng cho bản demo cục bộ; đăng ký mới vẫn yêu cầu ít nhất 10 ký tự.
+ComNgon gồm cổng người xem, cổng quản trị, API NestJS, worker xử lý video và PostgreSQL. Hai giao diện dùng Next.js; dữ liệu được quản lý qua Prisma. Video có thể dùng DRM ClearKey hoặc không mã hóa, tùy lựa chọn khi tạo phim.
 
-**Layout người xem cập nhật 05/12/2026:** trang chủ dùng banner rộng, hàng phim cuộn ngang và ô thể loại. Menu trên cùng có Phim bộ/Phim lẻ; trên điện thoại bấm biểu tượng menu. Mã kích hoạt, QR và yêu cầu mở khóa nằm trong menu tài khoản và trang riêng; nút Mở khóa vẫn có ngay trên phim. Mục Tiếp tục xem chỉ xuất hiện khi có lịch sử chưa xem xong.
+| Thành phần | Yêu cầu / mục đích |
+| --- | --- |
+| Hệ điều hành | Windows 64-bit; script tải Packager dành cho Windows x64 |
+| Node.js và npm | Node.js 22 trở lên; máy phát triển đang dùng Node.js 24 |
+| FFmpeg và ffprobe | Chuyển mã, tạo ảnh/clip giới thiệu và kiểm tra video |
+| Shaka Packager | Đóng gói DASH, mã hóa CENC; script tải vào `.tools/packager.exe` |
+| Trình duyệt | Chrome hoặc Edge, truy cập bằng `localhost` để kiểm thử phát video |
+| Git | Cần nếu tải/cập nhật mã nguồn bằng Git; không cần nếu nhận file ZIP |
+| Python 3.12 | Chỉ cần cho thí nghiệm watermark/fingerprint trong Security Center |
+| Internet | Cần khi cài thư viện, tải công cụ và trình duyệt kiểm thử |
 
-**Demo DRM và khóa phim:** xem [hướng dẫn thao tác](docs/security/DRM_DEMO.md). Admin → DRM & License → Chạy kiểm chứng. User → mở một trong ba phim mới → nhập mã ngay dưới ảnh phim hoặc gửi yêu cầu mở khóa.
+Không cần cài riêng PostgreSQL hoặc Docker cho quy trình local dưới đây. Dự án sử dụng PostgreSQL nhúng, lưu trong thư mục dự án. Máy cần đủ dung lượng cho thư viện, video gốc, bản xử lý và file tạm; dung lượng tăng theo video được tải lên.
 
-Nếu server đang chạy từ lần trước, launcher tái sử dụng các cổng. `Ctrl+C` chỉ dừng process do cửa sổ đó khởi tạo. Không xóa `.env` hoặc `.runtime` để “dọn rác”: chúng chứa khóa, tài khoản và video riêng tư.
+## 2. Nếu máy đã cài và có dữ liệu
 
-**Chạy bằng terminal:** mở PowerShell trong thư mục đồ án và gõ `& .\scripts\start-local.ps1`. Launcher ưu tiên Node trong `.tools/node`, lần đầu sao chép từ Node có sẵn trên máy nếu cần. Nó đặt thư mục tạm/cache trong `.runtime` và chạy database trong `.runtime/postgres`.
+Không thực hiện lại quy trình cài mới hoặc tạo lại `.env`.
 
-## Nên mở file nào?
+1. Mở thư mục dự án, ví dụ `D:\Đồ_Án_ANĐPT`.
+2. Nhấp đúp `START_COMNGON.cmd`.
+3. Giữ cửa sổ lệnh mở, chờ thông báo **ComNgon ready**.
+4. Mở các địa chỉ:
 
-| Bạn muốn                         | Mở                                                                                              |
-| -------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Chạy nhanh                       | File này + `START_COMNGON.cmd`                                                                  |
-| Cài mới trên máy khác            | [README.md](README.md)                                                                          |
-| Tìm tài liệu theo nhóm           | [docs/INDEX.md](docs/INDEX.md)                                                                  |
-| Demo trước giảng viên            | [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md)                                                        |
-| Demo module nâng cao             | [docs/security/ADVANCED_GUIDE.md](docs/security/ADVANCED_GUIDE.md)                              |
-| Xem phần đã kiểm thử và giới hạn | [docs/VERIFICATION.md](docs/VERIFICATION.md), [báo cáo nâng cao](docs/security/VERIFICATION.md) |
-| Sửa User / Admin                 | `apps/user-web` / `apps/admin-web`                                                              |
-| Sửa API / worker                 | `apps/api` / `apps/video-worker`                                                                |
-| Sửa database                     | `packages/database/schema.prisma` + `migrations/`                                               |
-| Thử watermark DCT                | `research/watermark.py`                                                                         |
+| Chức năng | Địa chỉ |
+| --- | --- |
+| Người xem | http://localhost:3000 |
+| Quản trị | http://localhost:3001 |
+| Tài liệu API | http://localhost:4000/api/docs |
 
-## Thư mục đã chia theo công việc
+Máy demo của chủ dự án dùng User `user1 / 123456`, Admin `admin / 123456`. **Các tài khoản ngắn này không phải mặc định trên máy cài mới từ GitHub.** Xem mục 4 để xác định tài khoản trên máy nhận bài.
 
-```text
-apps/             4 ứng dụng: User, Admin, API, worker
-packages/         Thành phần dùng chung: giao diện, cấu hình, database
-research/         Mã nghiên cứu watermark/fingerprint Python
-scripts/          Lệnh chạy, cài đặt, seed, kiểm tra, nhập báo cáo
-tests/            Kiểm thử tự động API/bảo mật/trình duyệt
-docs/             Tài liệu, yêu cầu gốc, hướng dẫn và bằng chứng
-  security/       Tài liệu bảo mật mở rộng
-  evidence/       JSON kết quả thật và ảnh chụp giao diện
-  licenses/       Giấy phép font
-infrastructure/   Docker, reverse proxy và script ZAP
-.runtime/         Dữ liệu riêng trên máy: tài khoản, media, mẫu nghiên cứu
-.tools/           Công cụ tải cho máy này
-node_modules/     Thư viện tự cài, không sửa tay
-dist/             Backend đã build, có thể tái tạo
-```
+Nếu giao diện chưa cập nhật, nhấn `Ctrl + F5`. Khi kết thúc, nhấn `Ctrl + C` tại cửa sổ chạy và chờ dịch vụ dừng. Launcher chỉ dừng những tiến trình do chính cửa sổ đó khởi tạo; nếu đã mở nhiều launcher, cần dừng cả cửa sổ khởi tạo dịch vụ trước đó.
 
-Các file cấu hình `package.json`, `tsconfig.json`, `.env`, Docker Compose… nằm ở gốc theo quy ước công cụ; không chuyển chúng tùy ý. Database thực nằm trong project tại `.runtime/postgres`.
+## 3. Cài mới từ mã nguồn
 
-## Thêm video của bạn
+Các lệnh dưới đây chạy trong **PowerShell**, tại thư mục có `package.json`. Sau mỗi bước, kiểm tra không có lỗi rồi mới tiếp tục.
 
-Admin → Quản lý phim → tạo phim/tập → upload → chờ worker → Preview DRM → xác nhận → phát hành. Sau đó cấp quyền cho User xem bản đầy đủ. Clip có sẵn là mẫu tự tạo 12 giây.
+### Bước 1 — Nhận mã nguồn
 
-Chọn MP4, MOV hoặc WebM, tối đa **500 MB/file**. Mốc upload 100% chỉ nghĩa là trình duyệt đã gửi xong; hãy chờ thông báo **Đã lưu video và thông tin vào hệ thống**, rồi theo dõi **Xử lý video**. Nếu lỗi, biểu mẫu cho phép chọn lại cùng file. Không chép video vào `public` hoặc tự thêm file vào kho: cách đó không tạo tập phim, tác vụ mã hóa hoặc quyền xem.
-
-**Banner video tự động (06/12/2026):**
-
-1. Upload thành công sẽ lưu file gốc trong kho, ghi thông tin tài sản và tác vụ vào PostgreSQL, gắn với phim/tập đã tạo trên web; không cần nhập dữ liệu bằng tay trong database.
-2. Worker mã hóa bản đầy đủ, đồng thời trích clip **tối đa 8 giây, không âm thanh**, ảnh nền và poster. Trạng thái tập có dòng **Banner đã tạo** khi xử lý hoàn tất. Ảnh mặc định `/art/...` được thay bằng ảnh trích ở giao diện người xem; URL ảnh riêng của bạn được giữ.
-3. **Preview DRM → xác nhận đã kiểm tra → Phát hành**. Phim có video mới nhất được tự ưu tiên trên banner, không cần bật “Hiển thị nổi bật”. Bản nháp và video lỗi/chưa kiểm tra không được đưa ra công khai.
-4. Trang chủ cập nhật khi mở lại tab hoặc tối đa khoảng **30 giây khi tab đang mở**. Clip tự chạy không tiếng, có nút tạm dừng/phát; tự dừng khi cuộn khỏi banner hoặc ẩn tab. Chế độ giảm chuyển động/tiết kiệm dữ liệu sẽ chờ bạn bấm phát. Khi không phát được, dùng ảnh nền.
-
-Đoạn xem trước và ảnh giới thiệu là nội dung công khai sau khi phát hành; **chúng không phải bản phim DRM**. Bản đầy đủ vẫn cần tài khoản, quyền xem, phiên và license ClearKey. Ẩn/xóa phim sẽ chặn các yêu cầu mới tới clip/ảnh giới thiệu. Tính năng áp dụng cho các video được xử lý sau bản cập nhật này; không tự mã hóa lại video cũ.
-
-## Database và video nằm ở đâu?
-
-**Đã có PostgreSQL 17 chạy cục bộ, chưa cần cài database khác.**
-
-| Thông tin kết nối | Giá trị trên máy này                                                 |
-| ----------------- | -------------------------------------------------------------------- |
-| Host              | `127.0.0.1`                                                          |
-| Port              | `54329`                                                              |
-| Database          | `comngon`                                                            |
-| User              | `comngon`                                                            |
-| Mật khẩu database | Giá trị `DB_PASSWORD` trong `.env`; không phải mật khẩu web `123456` |
-
-Database lưu tài khoản, phim/tập, quyền xem, phiên, tác vụ xử lý, đường dẫn file và khóa DRM đã mã hóa. **File video nằm trong kho riêng trên ổ D, không lưu nguyên file vào PostgreSQL.**
-
-| Dữ liệu                    | Vị trí                                                                                                      |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Video gốc đã upload        | `D:\Đồ_Án_ANĐPT\.runtime\storage\sources\<mã tài sản>\source.mp4`                                           |
-| Video đã mã hóa            | `D:\Đồ_Án_ANĐPT\.runtime\storage\encrypted\<assetId>\` — có `manifest.mpd`, file init và các segment `.m4s` |
-| Clip và ảnh banner tự tạo  | `D:\Đồ_Án_ANĐPT\.runtime\storage\previews\<assetId>\` — `preview.mp4`, `backdrop.jpg`, `poster.jpg` |
-| Clip mẫu 12 giây           | `D:\Đồ_Án_ANĐPT\.runtime\demo\comngon-12s.mp4`                                                              |
-| File upload tạm            | `D:\Đồ_Án_ANĐPT\.runtime\uploads\` — dọn sau khi xử lý request                                              |
-| File nội bộ của PostgreSQL | `D:\Đồ_Án_ANĐPT\.runtime\postgres`                                                                          |
-
-Tên thư mục là mã định danh để tránh trùng tên. Bảng `VideoAsset` nối `episodeId` với `sourcePath` và `mediaPrefix`; từ tập phim tra ra đúng file. Không mở/sửa trực tiếp các file bên trong `.runtime/postgres`; dùng kết nối PostgreSQL để xem dữ liệu. Khi chuyển máy hoặc sao lưu, cần giữ đồng bộ database, kho `.runtime/storage` và cấu hình khóa trong `.env` để còn giải mã được tài sản cũ.
-
-Hiện tại `STORAGE_DRIVER=local`. Adapter S3/MinIO dành cho triển khai khác; máy này chưa dùng lưu trữ cloud.
-
-Ngày 05/12/2026, database cũ đã được dừng sạch và sao chép vào `.runtime/postgres`; dấu kiểm tra dữ liệu của 33 bảng khớp trước/sau. Bản cũ ở AppData được giữ nguyên làm bản dự phòng, không còn được launcher sử dụng. Ổ đĩa ảo (ví dụ `Z:`) nếu xuất hiện chỉ là bí danh trỏ vào thư mục đồ án để PostgreSQL xử lý đường dẫn tiếng Việt. Khi dừng launcher bằng `Ctrl+C`, PostgreSQL được dừng trước khi tắt các dịch vụ và gỡ bí danh.
-
-Muốn sao lưu bằng cách sao chép cả thư mục, hãy dừng launcher trước; không sao chép thư mục dữ liệu PostgreSQL khi database đang chạy. Giữ `.env` cùng `.runtime` trong bản sao lưu riêng, không đẩy chúng lên GitHub.
-
-## Kiểm thử và dọn file tạm
-
-Giữ `START_COMNGON.cmd` chạy, mở PowerShell thứ hai tại thư mục dự án:
+Nếu dùng Git:
 
 ```powershell
-.\.tools\node\node.exe scripts/test-local.mjs
+git clone https://github.com/Vietvinh31/ComNgon-DRM-Web-Phim.git
+cd .\ComNgon-DRM-Web-Phim
 ```
 
-Lệnh chạy migration trên database tạm riêng, các bộ API/bảo mật, upload, kiểm chứng DRM và toàn bộ test trình duyệt. Kết quả tổng hợp ở `docs/evidence/full-suite.json`; báo cáo browser ở `playwright-report/index.html`. Test tạo tài khoản và hoạt động thử thật, không đặt lại mật khẩu/MFA tài khoản của bạn. Để kiểm tra mã nguồn và build, dừng launcher trước rồi chạy `.\.tools\node\node.exe scripts/checks.mjs --build`.
+Nếu nhận ZIP: giải nén, mở thư mục chứa `package.json`, rồi mở PowerShell tại đó. Đường dẫn `D:\Đồ_Án_ANĐPT` chỉ là ví dụ trên máy phát triển; máy nhận bài có thể dùng thư mục khác.
 
-Sau khi dừng launcher bằng `Ctrl+C`, có thể dọn cache và file công cụ cũ theo danh sách cố định:
+### Bước 2 — Kiểm tra công cụ
+
+Cài Node.js kèm npm và FFmpeg trước, sau đó mở lại PowerShell. Kiểm tra:
 
 ```powershell
-& .\scripts\clean-local.ps1
-& .\scripts\clean-local.ps1 -Apply
+node --version
+npm.cmd --version
+ffmpeg -version
+ffprobe -version
 ```
 
-Lệnh đầu chỉ liệt kê, lệnh thứ hai mới xóa. Script từ chối đường dẫn liên kết hoặc nằm ngoài dự án; giữ nguyên `.env`, PostgreSQL, video, tài khoản, công cụ và tài liệu gốc. Kết quả được ghi ở `docs/evidence/cleanup.json`. Không tự xóa cả `.runtime` hoặc `node_modules`.
+Nếu lệnh không được nhận diện, kiểm tra PATH và mở terminal mới. Cả `ffmpeg` và `ffprobe` phải chạy được. Các lệnh npm dùng `npm.cmd` để tránh lỗi PowerShell chặn script `npm.ps1`.
 
-## Khi gặp lỗi
+### Bước 3 — Cài thư viện và tạo cấu hình
 
-- Trang không mở: xem cửa sổ launcher; kiểm tra API http://localhost:4000/api/v1/health và worker http://localhost:4001.
-- Phim bị khóa: cấp quyền hoặc duyệt yêu cầu; đăng ký tài khoản không tự cấp quyền xem.
-- P2 báo FAILED: kiểm tra Python + NumPy/OpenCV, FFmpeg và Packager; xem hướng dẫn Advanced Guide.
-- Sau khi sửa code backend: khởi động lại API/worker. Giao diện Next tự tải lại trong chế độ dev.
+Đặt thư mục tạm và cache của các lệnh tiếp theo trong dự án:
 
-## Mã kích hoạt vĩnh viễn
+```powershell
+New-Item -ItemType Directory -Force .runtime\tmp | Out-Null
+$env:TEMP = Join-Path (Get-Location) '.runtime\tmp'
+$env:TMP = $env:TEMP
+$env:TMPDIR = $env:TEMP
+$env:npm_config_cache = Join-Path (Get-Location) '.runtime\npm-cache'
 
-Trong Admin → Mã kích hoạt → Tạo mã, chọn **Loại mã: Vĩnh viễn**. Chọn bộ phim, số lượt sử dụng và người nhận (nếu cần), rồi bấm **Tạo mã & QR**. Loại này không hết hạn mã và cấp quyền xem không thời hạn cho bộ phim đã chọn; không mở toàn bộ thư viện. Mã có thời hạn vẫn giữ cách tạo cũ.
+npm.cmd ci
+powershell -ExecutionPolicy Bypass -File .\scripts\install-tools.ps1
+node scripts/setup.mjs
+npm.cmd run db:generate
+```
 
-Mỗi tài khoản chỉ dùng một mã một lần; số lượt tối đa vẫn áp dụng. Vô hiệu hóa mã ngăn sử dụng tiếp nhưng không hủy quyền đã cấp. Muốn ngừng quyền xem đã cấp, vào **Quyền xem → Thu hồi**. Nhập thêm mã có thời hạn không rút ngắn quyền vĩnh viễn đang có.
+Các lệnh lần lượt cài đúng thư viện trong lockfile, tải Packager, tạo `.env` với khóa/mật khẩu riêng và sinh Prisma Client. `setup.mjs` giữ nguyên `.env` nếu file đã tồn tại. Không tự thay khóa trong file này khi đã có dữ liệu video mã hóa.
 
-Database dùng NULL cho hạn mã và hạn quyền vĩnh viễn; migration 202612070001_permanent_activation giữ nguyên quyền và mã cũ. Launcher tự áp dụng migration khi khởi động.
+Cấu hình local mặc định dùng:
 
-## Thêm phim và chọn DRM
+- `STORAGE_DRIVER=local`, `QUEUE_DRIVER=database`.
+- PostgreSQL ở `127.0.0.1:54329`, database/user là `comngon`.
+- `FFMPEG_PATH=ffmpeg`, `FFPROBE_PATH=ffprobe`.
+- `PACKAGER_PATH=.tools/packager.exe`.
 
-Vào Admin → Quản lý phim → Thêm phim. Form chia thành thông tin phim, ảnh hiển thị và bảo vệ video. Slug tự tạo từ tên nếu để trống trong Thông tin bổ sung. Mặc định ảnh bìa/ảnh nền tự lấy từ video; bật Dùng ảnh riêng rồi kéo-thả ảnh hoặc chọn ảnh từ máy vào ô ảnh bìa dọc và ảnh nền ngang.
+Nếu công cụ không nằm trong PATH, sửa đường dẫn tương ứng trong `.env`. Không gửi nội dung `.env` lên GitHub hoặc đưa khóa/mật khẩu vào báo cáo.
 
-- Có DRM: video được đóng gói DASH và mã hóa CENC, Shaka Player nhận license ClearKey để phát.
-- Không DRM: video DASH không mã hóa, không tạo khóa DRM và không gửi yêu cầu license. Đây là lựa chọn phù hợp để làm video đối chứng. Cả hai chế độ vẫn yêu cầu đăng nhập và quyền xem.
+### Bước 4 — Khởi chạy hệ thống
 
-Sau khi lưu phim, thêm tập và upload. Mở Preview, kiểm tra phát được, xác nhận đạt kiểm tra rồi phát hành. Chế độ DRM không được đổi sau khi phim đã có video; muốn làm bản đối chứng, tạo phim riêng và upload cùng clip. Phim cũ mặc định giữ DRM. Bản không DRM được lưu trong kho riêng tại .runtime/storage/clear/<assetId>/; video gốc vẫn trong sources/, đoạn quảng bá ngắn trong previews/.
+Trong cửa sổ PowerShell thứ nhất:
 
-Ảnh riêng nhận JPG, PNG hoặc WebP tĩnh, tối đa 5 MB/ảnh. Có xem trước, thay ảnh và bỏ ảnh; ô trống tự lấy ảnh từ video. Bấm lưu phim để tải ảnh lên. File WebP được lưu tại `.runtime/storage/artwork/`, đường dẫn ảnh được lưu cùng bản ghi phim trong PostgreSQL. Ảnh bìa/ảnh nền là tài nguyên công khai, tách biệt với video và khóa DRM.
+```powershell
+.\START_COMNGON.cmd
+```
+
+Launcher chuẩn bị PostgreSQL local, áp dụng migration rồi chạy API, worker và hai giao diện. Chờ **ComNgon ready** và giữ cửa sổ này mở. Nếu bước migration thất bại, xử lý lỗi trước; không dùng lệnh reset database để thử sửa.
+
+Có thể chạy thay thế từ thư mục dự án:
+
+```powershell
+node scripts/dev.mjs
+```
+
+### Bước 5 — Tạo tài khoản và dữ liệu mẫu lần đầu
+
+Mở PowerShell thứ hai tại cùng thư mục, trong khi cửa sổ thứ nhất vẫn chạy:
+
+```powershell
+npm.cmd run seed
+npm.cmd run demo:video
+npm.cmd run demo:prepare
+npm.cmd run demo:access
+```
+
+- `seed`: tạo tài khoản ban đầu và danh mục minh họa.
+- `demo:video`: tạo clip thử nghiệm 12 giây.
+- `demo:prepare`: xử lý video mẫu, kiểm tra license và phát hành các phim demo. Chờ lệnh hoàn tất; bước này có thể mất thời gian.
+- `demo:access`: ghi thông tin đăng nhập vào `.runtime/DEMO_ACCESS.md`.
+
+Dữ liệu mẫu phục vụ trình diễn đồ án, không phải phim thương mại. Người xem không tự có quyền xem chỉ vì đã đăng ký. Các lệnh chuẩn bị demo không cần chạy lại mỗi lần mở web.
+
+### Bước 6 — Kiểm tra cài đặt
+
+1. Mở http://localhost:3000 và kiểm tra danh mục phim.
+2. Đăng nhập Admin ở http://localhost:3001.
+3. Kiểm tra http://localhost:4000/api/v1/health và http://localhost:4001 có phản hồi.
+4. Nếu trang trống sau khi chuẩn bị demo, tải lại trang và xem log trong cửa sổ chạy.
+
+### Tùy chọn — Môi trường nghiên cứu Python
+
+Chỉ cần bước này khi dùng thí nghiệm watermark/fingerprint. Tạo môi trường riêng trong dự án:
+
+```powershell
+py -3.12 -m venv .runtime\python
+.\.runtime\python\Scripts\python.exe -m pip install -r research\requirements.txt
+```
+
+Sửa dòng sau trong `.env`, rồi khởi động lại dịch vụ:
+
+```dotenv
+PYTHON_PATH=.runtime/python/Scripts/python.exe
+```
+
+Nếu không có lệnh `py`, dùng đường dẫn đến Python 3.12 đã cài để tạo môi trường. Thiếu Python không ngăn sử dụng các luồng quản lý phim/phát video thông thường, nhưng các thí nghiệm phụ thuộc Python sẽ không chạy được.
+
+## 4. Tài khoản đăng nhập
+
+| Trường hợp | Tài khoản và mật khẩu |
+| --- | --- |
+| Máy demo hiện tại | User `user1 / 123456`; Admin `admin / 123456` |
+| Cài mới | Xem `.runtime/DEMO_ACCESS.md` sau khi chạy `demo:access` |
+| Đối chiếu cấu hình seed | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_USER_EMAIL`, `SEED_USER_PASSWORD` trong `.env` |
+
+Máy cài mới sinh mật khẩu ngẫu nhiên; `DEMO_SIMPLE_LOGIN=false` mặc định nên đăng nhập bằng email. Tài khoản thực nằm trong database: đổi biến seed trong `.env` không tự đổi mật khẩu của tài khoản đã có.
+
+**Admin hiện đăng nhập bằng tài khoản và mật khẩu, không yêu cầu Google Authenticator.** User đã tự bật xác thực hai bước vẫn phải nhập mã theo cấu hình tài khoản.
+
+User và Admin dùng cookie riêng, có thể mở trong cùng trình duyệt. Đăng ký User mới yêu cầu mật khẩu ít nhất 10 ký tự. Mật khẩu demo ngắn chỉ dùng trong môi trường local.
+
+## 5. Hướng dẫn sử dụng Admin
+
+### 5.1. Thêm phim, ảnh và video
+
+1. Vào **Quản lý phim → Thêm phim**.
+2. Nhập tên, loại phim, năm, thể loại và nội dung giới thiệu. Slug tự tạo từ tên nếu để trống trong **Thông tin bổ sung**.
+3. Phần **Ảnh hiển thị** mặc định lấy ảnh từ video. Muốn ảnh riêng, bật **Dùng ảnh riêng**, kéo-thả hoặc chọn file từ máy cho poster dọc và banner ngang. Nhận JPG/PNG/WebP tĩnh, tối đa **5 MB/ảnh**; có xem trước, thay và bỏ ảnh. Ảnh được tải lên khi lưu phim.
+4. Chọn **Có DRM** hoặc **Không DRM**, rồi lưu phim.
+5. Mở **Các tập & upload**, tạo tập trong mùa tương ứng và tải video MP4/MOV/WebM, tối đa **500 MB/file**.
+6. Theo dõi **Xử lý video** đến khi hoàn tất. Upload 100% chỉ là gửi xong file, chưa có nghĩa video đã sẵn sàng.
+7. Mở **Preview**, kiểm tra phát được, bấm **Xác nhận đạt kiểm tra**, rồi **Phát hành**.
+8. Cấp quyền xem cho User để kiểm thử bản đầy đủ.
+
+| Chế độ | Hành vi |
+| --- | --- |
+| Có DRM | Đóng gói DASH, mã hóa CENC; Shaka Player nhận license ClearKey để giải mã |
+| Không DRM | DASH không mã hóa, không tạo khóa và không gọi license; dùng làm bản đối chứng |
+
+Cả hai chế độ vẫn kiểm tra đăng nhập và quyền xem. Sau khi đã có video, không đổi chế độ DRM của phim; muốn so sánh, tạo hai phim riêng và tải cùng clip vào mỗi phim. ClearKey là bảo vệ phục vụ giáo dục, không phải DRM thương mại hoặc cam kết chống sao chép tuyệt đối.
+
+Worker tạo clip giới thiệu tối đa 8 giây không tiếng và ảnh từ video. Sau khi kiểm tra/phát hành, phim mới đủ điều kiện được ưu tiên trên banner; trang chủ cập nhật khi mở lại tab hoặc khoảng 30 giây khi tab đang mở. Ảnh riêng được giữ. Clip quảng bá và ảnh là nội dung công khai, khác với bản phim đầy đủ.
+
+### 5.2. Cấp và thu hồi quyền xem
+
+Có thể chọn một trong các cách:
+
+- **Yêu cầu mở khóa:** duyệt yêu cầu User gửi lên.
+- **Quyền xem:** cấp quyền trực tiếp theo tài khoản và phim; có thể thu hồi.
+- **Mã kích hoạt:** tạo mã/QR và gửi cho người nhận.
+
+Tại **Mã kích hoạt → Tạo mã**, chọn phim, số lượt tối đa, người nhận nếu cần và loại mã:
+
+- **Có thời hạn:** hạn nhập mã và số ngày được xem là hai thời hạn riêng.
+- **Vĩnh viễn:** mã không hết hạn và cấp quyền xem không thời hạn cho bộ phim đã chọn, không phải toàn bộ thư viện.
+
+Mỗi tài khoản chỉ nhập một mã một lần, vẫn áp dụng giới hạn lượt dùng. Mã chỉ hiển thị đầy đủ lúc tạo; lưu hoặc tải QR ngay. Vô hiệu hóa mã chỉ ngăn sử dụng tiếp, không hủy quyền đã cấp; muốn hủy quyền, vào **Quyền xem → Thu hồi**.
+
+### 5.3. Kiểm chứng DRM và theo dõi hệ thống
+
+Vào **DRM & License** để xem dữ liệu DRM, log cấp phép và kiểm chứng video demo mã hóa. Thao tác trình diễn chi tiết tại [DRM_DEMO.md](docs/security/DRM_DEMO.md). Video không DRM không có khóa/license và không được mô tả là đã mã hóa.
+
+**Nhật ký bảo mật** và **Security Center** cung cấp các chức năng quản lý phiên, thiết bị, theo dõi sự kiện và thí nghiệm mở rộng. Xem [ADVANCED_GUIDE.md](docs/security/ADVANCED_GUIDE.md) cho các module nghiên cứu.
+
+## 6. Hướng dẫn sử dụng cổng người xem
+
+1. Mở http://localhost:3000, đăng nhập hoặc đăng ký tài khoản.
+2. Tìm phim, chọn thể loại hoặc mở chi tiết phim.
+3. Nếu phim đang khóa, gửi yêu cầu hoặc nhập mã kích hoạt do Admin cấp.
+4. Khi có quyền, bấm **Xem ngay** và chọn tập.
+5. Dùng **Phim của tôi**, yêu thích, lịch sử và chuông thông báo để theo dõi nội dung.
+
+QR kích hoạt chứa mã cấp quyền xem. Google Authenticator dùng cho xác thực tài khoản; không phải QR thanh toán và không tự mua/mở quyền xem phim. Hai mục này có mục đích khác nhau.
+
+## 7. Dữ liệu lưu ở đâu và cách sao lưu
+
+Các đường dẫn sau tính từ thư mục dự án, với cấu hình lưu trữ local mặc định:
+
+| Vị trí | Nội dung |
+| --- | --- |
+| `.env` | Cấu hình, mật khẩu dịch vụ, khóa bảo vệ khóa DRM |
+| `.runtime/postgres/` | Dữ liệu PostgreSQL: tài khoản, phim, quyền, phiên, đường dẫn file… |
+| `.runtime/storage/sources/` | Video gốc đã tải lên |
+| `.runtime/storage/encrypted/` | Manifest và segment video mã hóa |
+| `.runtime/storage/clear/` | Video DASH không DRM |
+| `.runtime/storage/previews/` | Clip giới thiệu, poster và ảnh nền tạo từ video |
+| `.runtime/storage/artwork/` | Ảnh riêng tải từ máy, được lưu thành WebP |
+| `.runtime/demo/` | Clip mẫu tự tạo |
+| `.tools/` | Công cụ chạy trên máy; launcher sao chép Node local khi cần |
+
+Database lưu metadata và đường dẫn; không lưu nguyên file video/ảnh vào bảng. Có thể kết nối database local tại `127.0.0.1:54329`, user/database `comngon`, mật khẩu là `DB_PASSWORD` trong `.env`.
+
+Để sao lưu theo thư mục: dừng tất cả dịch vụ, xác nhận PostgreSQL đã dừng, rồi sao chép `.env` và toàn bộ `.runtime` vào nơi riêng. Không sao chép dữ liệu PostgreSQL đang chạy; không chỉnh trực tiếp file trong `.runtime/postgres`. Giữ đồng bộ database, media và khóa trong `.env`; mất khóa có thể khiến video DRM cũ không giải mã được.
+
+Không đưa `.env`, `.runtime`, `.tools`, `node_modules` hoặc video riêng lên GitHub. Người nhận mã nguồn cài mới sẽ tự tạo môi trường/dữ liệu; nhận mã nguồn không đồng nghĩa nhận database và phim của máy phát triển.
+
+## 8. Cập nhật mã nguồn đã cài
+
+Sao lưu dữ liệu, dừng các dịch vụ trước khi cập nhật. Nếu dùng Git, kiểm tra thay đổi chưa commit trước `git pull` để tránh ghi đè công việc đang làm.
+
+```powershell
+git pull
+npm.cmd ci
+npm.cmd run db:generate
+.\START_COMNGON.cmd
+```
+
+Giữ nguyên `.env` và `.runtime`. Launcher áp dụng migration còn thiếu khi chạy; không cần seed lại mỗi lần cập nhật. Nếu gặp xung đột Git hoặc migration thất bại, xử lý lỗi cụ thể thay vì xóa database hoặc tạo lại khóa.
+
+## 9. Kiểm tra mã nguồn và kiểm thử
+
+Kiểm tra type, lint, unit test và build (tại thư mục dự án):
+
+```powershell
+node scripts/checks.mjs --build
+```
+
+Để chạy bộ kiểm thử local, khởi động hệ thống trước, rồi mở terminal thứ hai:
+
+```powershell
+node node_modules/@playwright/test/cli.js install chromium
+node scripts/test-local.mjs
+```
+
+Kiểm thử tạo tài khoản, phim và hoạt động thử trong database đồ án; không chạy trên dữ liệu vận hành thực tế. Báo cáo tổng hợp ở `docs/evidence/full-suite.json`, báo cáo trình duyệt ở `playwright-report/index.html`. Kết quả đã ghi nhận và giới hạn kiểm chứng được trình bày trong [VERIFICATION.md](docs/VERIFICATION.md); kết quả cũ không bảo đảm máy mới đã cài thành công.
+
+## 10. Lỗi thường gặp
+
+| Hiện tượng | Cách kiểm tra |
+| --- | --- |
+| Thiếu `.env` | Với máy mới, chạy `node scripts/setup.mjs`; với máy có dữ liệu, khôi phục cấu hình đúng từ bản sao lưu |
+| Không tìm thấy `node`, `npm`, `ffmpeg`, `ffprobe` | Kiểm tra cài đặt/PATH và mở lại terminal; kiểm tra đường dẫn công cụ trong `.env` |
+| Thiếu thư viện hoặc Prisma Client | Chạy `npm.cmd ci`, sau đó `npm.cmd run db:generate` |
+| Prisma generate báo EPERM/file đang được dùng | Dừng API/worker đang giữ Prisma Client rồi chạy lại |
+| Trang không mở | Xem cửa sổ launcher, API health, worker; kiểm tra cổng 3000, 3001, 4000, 4001, 54329 có bị ứng dụng khác dùng |
+| Migration lỗi | Giữ dữ liệu, đọc lỗi kết nối/quyền/schema; database cũ tạo bằng `db push` có thể cần baseline, không reset tùy tiện |
+| Upload xong nhưng chưa xem được | Chờ xử lý hoàn tất, mở Preview, xác nhận và phát hành; kiểm tra FFmpeg/Packager nếu job FAILED |
+| User thấy phim bị khóa | Admin cần cấp quyền, duyệt yêu cầu hoặc tạo mã cho đúng phim |
+| Ảnh riêng bị từ chối | Dùng JPG/PNG/WebP tĩnh, tối đa 5 MB và 25 triệu điểm ảnh; đổi file nếu ảnh hỏng |
+| Thí nghiệm watermark/fingerprint thất bại | Kiểm tra Python, NumPy/OpenCV và `PYTHON_PATH`, sau đó khởi động lại worker |
+| Thay code nhưng vẫn chạy bản cũ | Khởi động lại API/worker; giao diện tải lại bằng `Ctrl + F5` |
+
+Với đường dẫn tiếng Việt, launcher có thể dùng ổ đĩa ảo SUBST trỏ vào chính thư mục dự án để PostgreSQL xử lý đường dẫn. Đây không phải một bản sao database ở nơi khác.
+
+## 11. Tài liệu liên quan
+
+- [Bản đồ tài liệu](docs/INDEX.md).
+- [Kịch bản trình diễn](docs/DEMO_GUIDE.md).
+- [Hướng dẫn kiểm chứng DRM](docs/security/DRM_DEMO.md).
+- [Kết quả kiểm thử](docs/VERIFICATION.md).
+- [Yêu cầu gốc được bảo toàn](docs/ORIGINAL_README.md).
+
+Tài liệu này là hướng dẫn cài đặt và sử dụng đi kèm phần mã nguồn/cấu hình của bộ hồ sơ nộp bài; không thay thế báo cáo thuyết minh, slide, video demo hoặc bảng phân công nhóm.
+
+## Trình diễn đề tài DRM
+
+Trong Admin, mở **DRM & License** để theo dõi đóng gói, kiểm chứng mã hóa và thử cấp quyền/license bằng USER riêng. Xem [kịch bản trình diễn DRM](docs/DRM_WORKFLOW.md).

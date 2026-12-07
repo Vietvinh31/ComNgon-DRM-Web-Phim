@@ -86,6 +86,8 @@ export class PlaybackController {
       body,
     );
     if (preview) await authenticate(req, true);
+    if (req.labEpisodeId && (preview || episodeId !== req.labEpisodeId))
+      throw new ForbiddenException('Phiên thử nghiệm chỉ được xem tập đã chọn.');
     const result = await serial(async (tx) => {
       const e = await tx.episode.findUnique({
         where: { id: episodeId },
@@ -234,6 +236,17 @@ export class PlaybackController {
       await authenticate(req);
       const playbackId = parse(z.string().uuid(), req.headers['x-playback-session']);
       const p = await checkPlayback(playbackId, req.account!.id);
+      if (req.labEpisodeId) {
+        const policy = await db.auditLog.findFirst({
+          where: {
+            targetId: req.loginSession!.id,
+            action: { in: ['DRM_LAB_DENY_LICENSE', 'DRM_LAB_ALLOW_LICENSE'] },
+          },
+          orderBy: { createdAt: 'desc' },
+        });
+        if (policy?.action === 'DRM_LAB_DENY_LICENSE')
+          throw new ForbiddenException('Phép thử: máy chủ từ chối license dù đã có quyền xem.');
+      }
       if (!p.episode.asset!.drmEnabled) throw new ForbiddenException('Video không sử dụng DRM.');
       const { kids } = parse(
         z.object({

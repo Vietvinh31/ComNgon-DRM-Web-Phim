@@ -466,6 +466,7 @@ export function AdminPortal() {
               '/entitlements',
               '/users',
               '/audit',
+              '/drm',
             ].includes(path) ? (
               <div className="search-box">
                 <Search size={20} />

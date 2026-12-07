@@ -33,7 +33,7 @@ export async function forwardAdminUpload(request: Request, apiPath: string, maxF
       );
     const me = await auth.json();
     if (me.user?.role !== 'ADMIN' || me.mfaRequired || me.csrf !== csrf)
-      return error(403, 'Cần quyền Admin, MFA và CSRF token hợp lệ để upload.');
+      return error(403, 'Cần quyền Admin, phiên đăng nhập và CSRF token hợp lệ để upload.');
     headers.set('Content-Type', type);
     headers.set('X-CSRF-Token', csrf);
     if (length) headers.set('Content-Length', length);

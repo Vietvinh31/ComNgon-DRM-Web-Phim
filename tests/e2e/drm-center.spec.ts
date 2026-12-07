@@ -27,6 +27,9 @@ test('DRM explains real data, runs actual decryption proof and exports only publ
   const metadata = await admin.ok('/admin/drm');
   expect(JSON.stringify(metadata)).not.toMatch(/encryptedKey|masterKey|passwordHash|totpSecret/);
   await page.goto('http://localhost:3001/drm');
+  await page
+    .getByText('Tra cứu nâng cao: kho DRM, số liệu và nhật ký license', { exact: true })
+    .click();
   await expect(page.getByRole('heading', { name: 'DRM hoạt động ở đâu?' })).toBeVisible();
   await expect(page.locator('.drm-proof-case').getByText('Chưa kiểm chứng')).toHaveCount(3);
   const ready = metadata.keys.filter(
@@ -68,7 +71,9 @@ test('DRM explains real data, runs actual decryption proof and exports only publ
       'passed',
     ].sort(),
   );
-  expect(exported).toEqual(proof);
+  const { frame, ...summary } = proof;
+  expect(frame).toMatch(/^data:image\/jpeg;base64,/);
+  expect(exported).toEqual(summary);
   await mkdir('docs/evidence', { recursive: true });
   await writeFile('docs/evidence/drm-center-proof.json', JSON.stringify(exported, null, 2));
   await page.locator('.drm-proof').screenshot({ path: 'docs/evidence/drm-proof-screen.png' });
@@ -93,11 +98,11 @@ test('DRM explains real data, runs actual decryption proof and exports only publ
       await page.screenshot({ path: 'docs/evidence/drm-center-mobile.png', fullPage: true });
   }
   const options = await page
-    .getByLabel('Video kiểm chứng', { exact: true })
+    .getByLabel('Tập phim trình diễn DRM', { exact: true })
     .locator('option')
     .all();
   expect(options.length).toBeGreaterThan(1);
-  await page.getByLabel('Video kiểm chứng', { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel('Tập phim trình diễn DRM', { exact: true }).selectOption({ index: 1 });
   await expect(page.getByText('Đạt 3/3 phép thử', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Tải kết quả kiểm chứng' })).toHaveCount(0);
   await expect(page.locator('.drm-proof-case').getByText('Chưa kiểm chứng')).toHaveCount(3);
@@ -125,6 +130,9 @@ test('DRM proof failures and empty catalog never appear as successful evidence',
     route.fulfill({ status: 500, contentType: 'text/plain', body: 'Internal Server Error' }),
   );
   await page.goto('http://localhost:3001/drm');
+  await page
+    .getByText('Tra cứu nâng cao: kho DRM, số liệu và nhật ký license', { exact: true })
+    .click();
   await page.getByRole('button', { name: 'Chạy kiểm chứng', exact: true }).click();
   await expect(page.locator('.drm-proof [role="alert"]')).toContainText('Không nhận được phản hồi');
   await expect(page.getByText('Đạt 3/3 phép thử', { exact: true })).toHaveCount(0);
@@ -133,7 +141,10 @@ test('DRM proof failures and empty catalog never appear as successful evidence',
     route.fulfill({ json: { keys: [], logs: [] } }),
   );
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Chạy kiểm chứng', exact: true })).toBeDisabled();
+  await page
+    .getByText('Tra cứu nâng cao: kho DRM, số liệu và nhật ký license', { exact: true })
+    .click();
+  await expect(page.getByRole('button', { name: 'Chạy kiểm chứng', exact: true })).toHaveCount(0);
   await expect(page.getByText('Chưa có yêu cầu license.', { exact: false })).toBeVisible();
   await expect(page.locator('.drm-metrics > div').first().locator('strong')).toContainText('0');
 });

@@ -30,7 +30,7 @@ Một người/tập chỉ tạo một bản thử nghiệm. Job FAILED giữ l�
 ### Điều tra một mẫu
 
 1. **Mở điều tra**: tiêu đề, ghi chú và mã CN đã đọc nếu có.
-2. Upload MP4 ≤50 MB, ≤30 giây, tối đa 1920×1080. Chỉ Admin đã MFA được upload; video giữ riêng và ghi SHA-256.
+2. Upload MP4 ≤50 MB, ≤30 giây, tối đa 1920×1080. Chỉ Admin có phiên hợp lệ được upload; video giữ riêng và ghi SHA-256.
 3. Worker trích xuất DCT từ tối đa 16 khung hình, kiểm tra domain/CRC, tìm mã recipient trong database.
 4. Xem kết quả, mã, tài khoản tương ứng và giới hạn. Mẫu không có mã hợp lệ trả về không đủ dữ liệu; không suy đoán người dùng.
 5. Viết kết luận và đóng hồ sơ. Mẫu bất biến: muốn phân tích file khác phải tạo hồ sơ mới.

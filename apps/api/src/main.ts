@@ -8,6 +8,7 @@ import helmet from 'helmet';
 import { socketRateLimit as rateLimit } from './rate-limit';
 import express from 'express';
 import { ArtworkController } from './artwork.controller';
+import { DrmLabController } from './drm-lab.controller';
 import { AuthController } from './auth.controller';
 import { CatalogController } from './catalog.controller';
 import { AccessController } from './access.controller';
@@ -19,6 +20,7 @@ import { authenticate, AuthRequest } from './context';
 import { initStorage } from '../../../packages/config/storage';
 @Module({
   controllers: [
+    DrmLabController,
     ArtworkController,
     AuthController,
     CatalogController,
@@ -45,6 +47,10 @@ async function main() {
   app.use(
     '/api/v1/admin/drm/proof',
     rateLimit({ windowMs: 60000, limit: 6, standardHeaders: 'draft-8', legacyHeaders: false }),
+  );
+  app.use(
+    '/api/v1/admin/drm',
+    rateLimit({ windowMs: 60000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false }),
   );
   // Reject browser cross-site media embedding. Same-origin reverse proxy remains supported.
   app.use(
@@ -73,6 +79,7 @@ async function main() {
       'X-CSRF-Token',
       'X-Playback-Session',
       'X-Media-Token',
+      'X-DRM-Lab',
       'Range',
     ],
     exposedHeaders: ['Content-Range', 'Accept-Ranges'],
@@ -164,7 +171,7 @@ async function main() {
     new DocumentBuilder()
       .setTitle('ComNgon API')
       .setDescription(
-        'Cookie session + X-CSRF-Token. Admin requires TOTP. License: X-Playback-Session; media: X-Media-Token.',
+        'Cookie session + X-CSRF-Token. Admin requires ADMIN role; enrolled User accounts require TOTP. License: X-Playback-Session; media: X-Media-Token.',
       )
       .setVersion('1.0')
       .addCookieAuth('cn_session')

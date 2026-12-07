@@ -22,7 +22,7 @@ Trình duyệt là môi trường không tin cậy. Role, quyền, thời hạn,
 | CSRF                | Origin allowlist bắt buộc + token gắn session cho mutation, gồm license/upload                   |
 | XSS                 | React escaping, không dangerouslySetInnerHTML, URL ảnh chỉ HTTPS hoặc /art, security headers     |
 | BOLA/IDOR           | Chủ phiên + entitlement + episode + KID; kiểm tra lại media/heartbeat/license                    |
-| Broken admin access | Role ADMIN và mfaVerified tại middleware trước upload, tiếp tục kiểm tra tại controller          |
+| Broken admin access | Role ADMIN và phiên hợp lệ tại middleware trước upload, tiếp tục kiểm tra tại controller          |
 | Dùng trùng mã       | 192-bit token, chỉ lưu SHA-256, Serializable transaction, update có điều kiện, unique redemption |
 | Lặp request/duyệt   | Partial unique PENDING, transaction, review chỉ khi PENDING                                      |
 | Lộ khóa             | AES-256-GCM at rest; master riêng; không raw key trong source/log/UI/manifest/URL                |
@@ -62,11 +62,11 @@ Rate limit hiện dùng bộ nhớ của một API process, phù hợp modular m
 | ----------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Bypass MFA của USER đã enroll | Từ chối mọi endpoint trừ me/mfa/logout khi pending                                                      | Chưa có recovery codes/reset MFA self-service                                      |
 | Mất session trên thiết bị     | Cookie device ngẫu nhiên, hash DB, session/playback liên kết, thu hồi kiểm tra mỗi request              | Xóa cookie có thể tạo device ID mới; không phải dấu phần cứng                      |
-| Nâng vai trò                  | Chỉ ADMIN+MFA; target phải enroll MFA; thu hồi phiên; chặn tự đổi vai trò và mất Admin cuối             | Hai vai trò cố định, không policy engine tùy chỉnh                                 |
+| Nâng vai trò                  | Chỉ ADMIN; target phải enroll MFA; thu hồi phiên; chặn tự đổi vai trò và mất Admin cuối             | Hai vai trò cố định, không policy engine tùy chỉnh                                 |
 | Hotlink/media abuse           | Cookie + HMAC + entitlement/KID như cũ; chặn cross-site Fetch Metadata/Origin, rate 600 request/phút/IP | HTTP client có thể giả header; đây chỉ lớp bổ sung, authorization mới là ranh giới |
 | Rò rỉ bản cá nhân hóa         | Variant khóa riêng, binding user/episode/session, kiểm tra revoked                                      | ClearKey vẫn có thể bị lấy key; không truy vết chống thông đồng                    |
 | Giả mạo fingerprint           | CRC/domain + đối chiếu DB + hồ sơ bằng chứng                                                            | CRC không MAC; vị trí DCT công khai nên mã có thể bị giả mạo                       |
-| File điều tra độc hại         | Admin MFA trước Multer, 50 MB, MP4 magic, ffprobe ≤30s/1080p; fixed paths; spawn không shell            | Codec chạy trên host, chưa sandbox/antivirus; nên cô lập worker production         |
+| File điều tra độc hại         | Admin + phiên + CSRF trước Multer, 50 MB, MP4 magic, ffprobe ≤30s/1080p; fixed paths; spawn không shell            | Codec chạy trên host, chưa sandbox/antivirus; nên cô lập worker production         |
 | Report chứa secret/XSS        | Field whitelist, lọc secret phổ biến, React escaping, không raw HTML, không fetch URL                   | Không phải DLP tổng quát; phải rà soát báo cáo thủ công                            |
 | Báo cáo giả / sai retest      | Ghi nguồn/người nhập/digest; FIXED đòi PASS mới hơn cùng module                                         | Chưa ký số report; Admin phải đối chiếu retest đúng finding                        |
 | Đăng nhập bất thường          | LOGIN_BURST sau 5 failures/10 phút; IP HMAC; acknowledgement audit                                      | Proxy chưa trusted nên có thể gom người dùng cùng proxy; không kết luận compromise |
@@ -76,6 +76,10 @@ MFA secret tiếp tục AES-GCM; QR enrollment trả đúng user vừa xác minh
 Các danh sách Security Center bị giới hạn server (100/200/500 tùy loại), có phân trang phía UI trên tập dữ liệu đã tải. Event/assessment ingestion cần retention và shared rate limiting nếu triển khai lớn. Không có job chạy ZAP/Burp từ browser; module chỉ nhận kết quả kiểm thử được phép.
 
 ## Tài liệu kỹ thuật gốc
+
+### Phiên trình diễn DRM trong Admin
+
+Phiên thử dùng tài khoản USER riêng, chỉ được gọi playback/media/license cho tập đã chọn, không được dùng preview Admin. Token chỉ giữ trong bộ nhớ, hết hạn sau 20 phút; API vẫn kiểm tra quyền, phiên, tập và KID. Địa chỉ `drm-lab-…@example.test` không được đăng ký hoặc đăng nhập bằng mật khẩu. Nếu địa chỉ nội bộ đã thuộc tài khoản không có dấu vết tạo lab của Admin tương ứng, hệ thống từ chối sử dụng tài khoản đó. Lọc báo cáo che thêm X-DRM-Lab, labCsrf, mediaToken, TOTP và trường khóa JWK; vẫn cần kiểm tra báo cáo thủ công trước khi chia sẻ.
 
 - [Shaka encryption options](https://shaka-project.github.io/shaka-packager/html/tutorials/drm.html) — clear lead mặc định 5 giây; ComNgon đặt 0.
 - [Shaka Player DRM configuration](https://shaka-project.github.io/shaka-player/docs/api/tutorial-drm-config.html).

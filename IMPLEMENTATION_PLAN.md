@@ -2,6 +2,8 @@
 
 Các ô chỉ được đánh dấu khi có bằng chứng chạy kiểm tra.
 
+Các số lượng bên dưới ghi mốc triển khai ban đầu. Trạng thái rà soát hiện tại và những phần chưa xác minh nằm trong [FINAL_AUDIT.md](docs/FINAL_AUDIT.md); không dùng số lượng của mốc cũ làm tổng kiểm thử hiện tại.
+
 - [x] Phase 0: clip tự tạo 12 giây; FFmpeg 480p/720p; Shaka Packager CENC từ giây đầu; kiểm tra không key/sai key/đúng key.
 - [x] Phase 1: monorepo, Prisma/PostgreSQL, NestJS, hai Next.js portal, cookie session, RBAC; migration 22 bảng.
 - [x] Phase 2: phim/mùa/tập, upload riêng tư, worker, kiểm tra và publish; browser E2E toàn luồng.

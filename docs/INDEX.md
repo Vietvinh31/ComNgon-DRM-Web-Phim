@@ -14,12 +14,14 @@
 - [Kiến trúc](../ARCHITECTURE.md)
 - [API nền tảng](API.md)
 - [Hướng dẫn demo nền tảng](DEMO_GUIDE.md)
+- [Quy trình trình diễn DRM trong Admin](DRM_WORKFLOW.md)
 - [Đăng nhập, QR Authenticator và kiểm chứng DRM trên giao diện](security/DRM_DEMO.md)
 - [Hướng dẫn module nâng cao](security/ADVANCED_GUIDE.md)
 - [Nguồn hình ảnh/font/video](ASSETS.md)
 
 ## Bảo mật và kiểm chứng
 
+- [Rà soát cuối: độ đầy đủ và giới hạn](FINAL_AUDIT.md)
 - [Threat model](../SECURITY.md)
 - [Kiểm chứng nền tảng](VERIFICATION.md)
 - [Kiểm chứng module nâng cao](security/VERIFICATION.md)
